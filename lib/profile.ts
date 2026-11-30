@@ -30,6 +30,8 @@ export function parseProfile(raw: string | undefined | null): SessionUser | null
       email: v.email,
       role: v.role as SessionUser['role'],
       mustChangePassword: v.mustChangePassword === true,
+      // Only present when true, so a profile without the flag is unchanged.
+      ...(v.mfaSetupRequired === true ? { mfaSetupRequired: true } : {}),
     };
   } catch {
     return null;

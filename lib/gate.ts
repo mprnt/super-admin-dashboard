@@ -30,6 +30,10 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   // Own account
   ['GET', 'auth/me'],
   ['POST', 'auth/change-password'],
+  // Two-factor enrolment. Sign-in itself goes through /api/auth/mfa/verify, which
+  // is public, so the challenge is never sent through this proxy.
+  ['POST', 'auth/mfa/setup'],
+  ['POST', 'auth/mfa/confirm'],
 
   // Partners (organizations)
   ['GET', 'organizations'],
@@ -373,6 +377,11 @@ export const SESSION_EXPIRED_HEADER = 'x-mprnt-session-expired';
 /** Backend code while the account still has a temporary password. */
 export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 export const PASSWORD_CHANGE_PATH = '/account?first=1';
+
+/** Where a super admin without two-factor sign-in is held until enrolled (SA-01). */
+export const MFA_SETUP_PATH = '/account/security';
+/** Backend code while a super admin still has to enrol two-factor sign-in. */
+export const MFA_SETUP_REQUIRED = 'MFA_SETUP_REQUIRED';
 
 /**
  * Single-flight per key with a short memory of the settled result. Used so that

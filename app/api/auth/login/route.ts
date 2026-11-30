@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { API_BASE } from '@/lib/server/config';
+import { API_BASE, MFA_CHALLENGE_COOKIE, MFA_CHALLENGE_SECONDS, IS_PRODUCTION } from '@/lib/server/config';
 import { relayHeaders, setSessionCookies } from '@/lib/server/session';
-import { isSameOriginRequest } from '@/lib/gate';
+import { isSameOriginRequest, MFA_SETUP_PATH } from '@/lib/gate';
 import type { SessionUser } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -18,11 +18,15 @@ interface BackendLogin {
   status?: string;
   message?: string;
   data?: {
-    accessToken: string;
-    refreshToken: string;
-    expiresIn: number;
-    mustChangePassword: boolean;
-    user: {
+    /** Set instead of tokens when the account has two-factor sign-in enrolled (SA-01). */
+    mfaRequired?: boolean;
+    mfaToken?: string;
+    accessToken?: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    mustChangePassword?: boolean;
+    mfaSetupRequired?: boolean;
+    user?: {
       id: string;
       email: string;
       role: SessionUser['role'];
@@ -33,6 +37,12 @@ interface BackendLogin {
 
 /**
  * Signs a platform operator in. Only `super_admin` accounts get a console session.
+ *
+ * Two outcomes beyond a plain session:
+ *  - an enrolled super admin gets `{ mfaRequired: true }`, and the challenge is
+ *    kept in an httpOnly cookie until the code is entered (/api/auth/mfa/verify);
+ *  - a super admin without two-factor sign-in gets a session flagged
+ *    `mfaSetupRequired`, and the console holds them on the enrolment page.
  *
  * A shop account can be refused here even with the right password. The
  * backend has already issued a session for it at that point, so it is revoked
@@ -75,7 +85,24 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Password accepted, code still needed. Keep the challenge where page scripts
+  // cannot read it, and scope the cookie to the one route that uses it.
+  if (data.data.mfaRequired && data.data.mfaToken) {
+    const res = NextResponse.json({ mfaRequired: true });
+    res.cookies.set(MFA_CHALLENGE_COOKIE, data.data.mfaToken, {
+      httpOnly: true,
+      secure: IS_PRODUCTION,
+      sameSite: 'strict',
+      path: '/api/auth/mfa',
+      maxAge: MFA_CHALLENGE_SECONDS,
+    });
+    return res;
+  }
+
   const user = data.data.user;
+  if (!user || !data.data.accessToken || !data.data.refreshToken || data.data.expiresIn === undefined) {
+    return NextResponse.json({ message: 'Unable to sign in' }, { status: 500 });
+  }
 
   if (user.role !== 'super_admin') {
     await fetch(`${API_BASE}/admin/auth/logout`, {
@@ -95,10 +122,17 @@ export async function POST(req: NextRequest) {
     id: user.id,
     email: user.email,
     role: user.role,
-    mustChangePassword: data.data.mustChangePassword,
+    mustChangePassword: data.data.mustChangePassword === true,
+    mfaSetupRequired: data.data.mfaSetupRequired === true,
   };
 
-  const res = NextResponse.json({ ok: true, mustChangePassword: profile.mustChangePassword });
+  const res = NextResponse.json({
+    ok: true,
+    mustChangePassword: profile.mustChangePassword,
+    mfaSetupRequired: profile.mfaSetupRequired,
+    // Where the console should land first. The page gate enforces it either way.
+    landing: profile.mfaSetupRequired ? MFA_SETUP_PATH : null,
+  });
   setSessionCookies(
     res,
     {

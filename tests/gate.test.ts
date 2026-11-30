@@ -293,3 +293,11 @@ test('a multipart body must name its boundary, and only a form is accepted', () 
   assert.ok(MAX_UPLOAD_BYTES >= 5 * 1024 * 1024, 'room for a 5 MB document');
   assert.ok(MAX_UPLOAD_BYTES <= 8 * 1024 * 1024, 'and no more than that');
 });
+
+test('two-factor enrolment is reachable through the proxy, and nothing else new is', () => {
+  assert.equal(isPlatformRoute('POST', ['auth', 'mfa', 'setup']), true);
+  assert.equal(isPlatformRoute('POST', ['auth', 'mfa', 'confirm']), true);
+  // Sign-in is public and goes through its own route, never the proxy.
+  assert.equal(isPlatformRoute('POST', ['auth', 'mfa', 'verify']), false);
+  assert.equal(isPlatformRoute('GET', ['auth', 'mfa', 'setup']), false);
+});

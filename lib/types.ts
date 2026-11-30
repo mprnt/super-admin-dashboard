@@ -312,6 +312,8 @@ export interface SessionUser {
   email: string;
   role: AdminRole;
   mustChangePassword: boolean;
+  /** A super admin who has not yet enrolled a two-factor app (SA-01). */
+  mfaSetupRequired?: boolean;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildCsp, makeNonce } from '@/lib/csp';
 import { parseProfile } from '@/lib/profile';
-import { PASSWORD_CHANGE_PATH, safeNextPath } from '@/lib/gate';
+import { MFA_SETUP_PATH, PASSWORD_CHANGE_PATH, safeNextPath } from '@/lib/gate';
 
 const ACCESS = 'mprnt_sa_at';
 const REFRESH = 'mprnt_sa_rt';
@@ -76,6 +76,11 @@ export function middleware(req: NextRequest) {
 
   if (profile.mustChangePassword && !pathname.startsWith('/account')) {
     return redirect(PASSWORD_CHANGE_PATH);
+  }
+
+  // A super admin without two-factor sign-in can only enrol it (SA-01).
+  if (profile.mfaSetupRequired && pathname !== MFA_SETUP_PATH) {
+    return redirect(MFA_SETUP_PATH);
   }
 
   return next(NextResponse.next({ request: { headers: requestHeaders } }));

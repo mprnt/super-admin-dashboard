@@ -24,3 +24,9 @@ test('mustChangePassword is true only when it is exactly true', () => {
   assert.equal(parseProfile(JSON.stringify({ ...good, mustChangePassword: 'yes' }))?.mustChangePassword, false);
   assert.equal(parseProfile(JSON.stringify({ ...good, mustChangePassword: true }))?.mustChangePassword, true);
 });
+
+test('mfaSetupRequired is true only when it is exactly true', () => {
+  assert.equal(parseProfile(JSON.stringify({ ...good, mfaSetupRequired: true }))?.mfaSetupRequired, true);
+  assert.equal(parseProfile(JSON.stringify({ ...good, mfaSetupRequired: "yes" }))?.mfaSetupRequired, undefined);
+  assert.equal(parseProfile(JSON.stringify(good))?.mfaSetupRequired, undefined);
+});

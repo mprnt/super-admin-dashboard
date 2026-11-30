@@ -34,6 +34,9 @@ export const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 export const ACCESS_COOKIE = 'mprnt_sa_at';
 export const REFRESH_COOKIE = 'mprnt_sa_rt';
 export const PROFILE_COOKIE = 'mprnt_sa_profile';
+/** Holds the short-lived sign-in challenge between the password and the code (SA-01). */
+export const MFA_CHALLENGE_COOKIE = 'mprnt_sa_mfa';
+export const MFA_CHALLENGE_SECONDS = 5 * 60;
 
 /**
  * A platform session lasts at most this long in the browser, however long the
