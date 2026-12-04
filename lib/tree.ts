@@ -12,7 +12,7 @@
  *   Partners
  *     <Partner>                 one row each
  *   Across every partner
- *     Printers · Staff · Sessions · Pricing · Attention · Audit · Permissions · Account
+ *     Printers · Shops · Staff · Sessions · Pricing · Attention · Audit · Permissions · Account
  *
  * The search index (⌘K) is flat and includes everything, so a printer, a person
  * or a QR point can still be found from anywhere.
@@ -78,6 +78,7 @@ const PLATFORM_PAGES: TreeNode[] = [
 
 const OPERATION_PAGES: TreeNode[] = [
   { id: 'all-printers', label: 'Printers', href: '/printers', kind: 'Page' },
+  { id: 'all-shops', label: 'Shops', href: '/shops', kind: 'Page' },
   { id: 'all-staff', label: 'Staff and platform accounts', href: '/staff', kind: 'Page' },
   { id: 'all-sessions', label: 'Sessions', href: '/sessions', kind: 'Page' },
   { id: 'all-pricing', label: 'Pricing', href: '/pricing', kind: 'Page' },

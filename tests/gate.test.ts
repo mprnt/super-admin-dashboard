@@ -52,6 +52,8 @@ test('the route allowlist admits what the console calls', () => {
     ['GET', ['reports', 'sessions', 'export']],
     ['GET', ['auth', 'me']],
     ['POST', ['auth', 'change-password']],
+    ['GET', ['platform', 'shops']],
+    ['GET', ['platform', 'shops', ORG, 'overview']],
   ];
   for (const [method, segments] of allowed) {
     assert.ok(isPlatformRoute(method, segments), `${method} ${segments.join('/')} should be allowed`);
@@ -86,6 +88,10 @@ test('the allowlist refuses everything else, including shop-only and auth routes
     ['GET', ['billing', 'charges', ORG, 'settle']], // settling is POST only
     ['PUT', ['billing', 'contract']],
     ['GET', []],
+    ['POST', ['platform', 'shops']], // the shop views are read-only
+    ['PATCH', ['platform', 'shops', ORG, 'overview']],
+    ['GET', ['platform', 'shops', 'not-a-uuid', 'overview']], // ids are typed
+    ['GET', ['platform', 'shops', ORG]], // only the overview is exposed, not the bare id
   ];
   for (const [method, segments] of refused) {
     assert.equal(isPlatformRoute(method, segments), false, `${method} ${segments.join('/')} must be refused`);

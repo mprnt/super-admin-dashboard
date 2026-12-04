@@ -234,6 +234,56 @@ export interface AuditEntry {
   actor: { email: string; name: string | null; role: string } | null;
 }
 
+// Platform shop views (read-only). Shapes follow GET /admin/platform/shops and
+// GET /admin/platform/shops/:organizationId/overview on the backend.
+
+export interface PlatformShopSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  kiosks: number;
+  printers: number;
+  enabledLoadouts: number;
+  lastActivityAt: string | null;
+}
+
+export interface PlatformShopLoadout {
+  paperTypeCode: string;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+export interface PlatformShopPrinter {
+  id: string;
+  name: string;
+  status: string;
+  kioskId: string;
+  kioskCode: string;
+  kioskName: string;
+  supportsColor: boolean;
+  supportsDoubleSided: boolean;
+  maxCopies: number;
+  loadouts: PlatformShopLoadout[];
+}
+
+export interface PlatformShopPrice {
+  /** null means the price applies shop-wide. */
+  kioskId: string | null;
+  paperTypeCode: string;
+  paperTypeLabel: string;
+  colorMode: 'bw' | 'color';
+  pricePerPage: number;
+  effectiveFrom: string;
+}
+
+export interface PlatformShopOverview {
+  shop: { id: string; name: string; slug: string; status: string };
+  printers: PlatformShopPrinter[];
+  currentPrices: PlatformShopPrice[];
+  scheduledPrices: PlatformShopPrice[];
+}
+
 export interface AttentionJob {
   jobId: string;
   status: string;
