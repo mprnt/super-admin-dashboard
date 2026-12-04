@@ -114,6 +114,10 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   ['GET', 'organizations/:uuid/documents'],
   ['GET', 'organizations/:uuid/documents/:uuid/download'],
 
+  // Shops, read-only: every shop's printers, loadouts and prices (platform only)
+  ['GET', 'platform/shops'],
+  ['GET', 'platform/shops/:uuid/overview'],
+
   // Audit and leads
   ['GET', 'audit'],
   ['GET', 'audit/actions'],

@@ -69,7 +69,7 @@ Platform
 Partners
   <Partner>                       one row each; its pages are its tabs
 Across every partner
-  Printers · Staff · Sessions · Pricing · Attention · Audit trail · Permissions · My account
+  Printers · Shops · Staff · Sessions · Pricing · Attention · Audit trail · Permissions · My account
 ```
 
 **Revenue by printer.** A partner's paid revenue is split across its printers on the Money
@@ -218,7 +218,8 @@ app/
   (console)/                every signed-in page, behind the shared shell
     page.tsx                platform overview
     partners/               directory; [orgId]/ is one partner, with its own tabs
-    printers/ staff/ sessions/ pricing/ attention/ audit/   across every partner
+    printers/ shops/ staff/ sessions/ pricing/ attention/ audit/   across every partner
+                              shops/ is read-only: a shop's printers, loadouts and prices
     business-models/ reports/ queue/ leads/ permissions/ account/
   api/
     auth/login|logout       sign-in (refuses non-platform) and sign-out

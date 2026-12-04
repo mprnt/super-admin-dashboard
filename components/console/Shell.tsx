@@ -50,6 +50,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { href: '/attention', label: 'Attention', icon: 'alert', badge: 'attention' },
       { href: '/printers', label: 'Printers', icon: 'printer', badge: 'printersDown' },
+      { href: '/shops', label: 'Shops', icon: 'partners' },
       { href: '/queue', label: 'Print queue', icon: 'queue' },
       { href: '/sessions', label: 'Sessions', icon: 'sessions' },
     ],
