@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   colorLabel,
+  subscriptionStateExplanation,
+  subscriptionStateLabel,
+  subscriptionSummary,
+  subscriptionTone,
   kioskLabel,
   kioskLabelMap,
   overviewCounts,
@@ -165,6 +169,7 @@ test('the kiosk label map comes from the printers, one entry per kiosk', () => {
 test('overview counts: kiosks are counted once each, enabled loadouts across printers', () => {
   const overview: PlatformShopOverview = {
     shop: { id: 'a', name: 'Alpha', slug: 'alpha', status: 'active' },
+    subscription: null,
     printers: [
       printer({
         id: 'p1',
@@ -182,4 +187,31 @@ test('overview counts: kiosks are counted once each, enabled loadouts across pri
     scheduledPrices: [],
   };
   assert.deepEqual(overviewCounts(overview), { printers: 2, kiosks: 1, enabledLoadouts: 2, currentPrices: 1 });
+});
+
+test('each subscription state has a plain-words label, a tone and an explanation', () => {
+  const states = ['active', 'reminder', 'due', 'grace', 'locked'] as const;
+  assert.deepEqual(states.map(subscriptionStateLabel), ['Paid up', 'Bill coming up', 'Bill due today', 'Unpaid, in grace period', 'Locked']);
+  assert.deepEqual(states.map(subscriptionTone), ['ok', 'amber', 'warn', 'warn', 'bad']);
+  for (const st of states) assert.ok(subscriptionStateExplanation(st).length > 20, st);
+});
+
+test('only the locked state tells the operator that QR points are locked', () => {
+  for (const st of ['active', 'reminder', 'due', 'grace'] as const) {
+    assert.equal(subscriptionStateExplanation(st).includes('QR points are locked'), false, st);
+  }
+  assert.equal(subscriptionStateExplanation('locked').includes('QR points are locked'), true);
+});
+
+test('a subscription summary carries the label, explanation and tone together', () => {
+  const summary = subscriptionSummary({
+    state: 'grace',
+    billDate: '2026-12-01',
+    graceEndsOn: '2026-12-06',
+    printerCount: 2,
+    amount: 599,
+    lastPaidBillDate: null,
+  });
+  assert.equal(summary.label, 'Unpaid, in grace period');
+  assert.equal(summary.tone, 'warn');
 });

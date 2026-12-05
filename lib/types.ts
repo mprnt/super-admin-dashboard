@@ -277,8 +277,22 @@ export interface PlatformShopPrice {
   effectiveFrom: string;
 }
 
+/** Monthly software subscription, read-only. `amount` is whole rupees. */
+export type SubscriptionState = 'active' | 'reminder' | 'due' | 'grace' | 'locked';
+
+export interface PlatformShopSubscription {
+  state: SubscriptionState;
+  billDate: string;
+  graceEndsOn: string | null;
+  printerCount: number;
+  amount: number;
+  lastPaidBillDate: string | null;
+}
+
 export interface PlatformShopOverview {
   shop: { id: string; name: string; slug: string; status: string };
+  /** Null when the backend has no subscription to show for the shop. */
+  subscription: PlatformShopSubscription | null;
   printers: PlatformShopPrinter[];
   currentPrices: PlatformShopPrice[];
   scheduledPrices: PlatformShopPrice[];

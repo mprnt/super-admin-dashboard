@@ -9,7 +9,15 @@
  * price overrides is marked, so nobody reads it as the price a kiosk charges.
  */
 
-import type { PlatformShopOverview, PlatformShopPrice, PlatformShopPrinter, PlatformShopSummary } from './types.ts';
+import type { Tone } from './tree.ts';
+import type {
+  PlatformShopOverview,
+  PlatformShopPrice,
+  PlatformShopPrinter,
+  PlatformShopSubscription,
+  PlatformShopSummary,
+  SubscriptionState,
+} from './types.ts';
 
 export interface ShopTotals {
   shops: number;
@@ -146,4 +154,61 @@ export function overviewCounts(o: PlatformShopOverview) {
   const enabled = o.printers.reduce((n, p) => n + p.loadouts.filter((l) => l.enabled).length, 0);
   const kiosks = new Set(o.printers.map((p) => p.kioskId)).size;
   return { printers: o.printers.length, kiosks, enabledLoadouts: enabled, currentPrices: o.currentPrices.length };
+}
+
+/** The subscription state as a short label, in plain words. */
+export function subscriptionStateLabel(state: SubscriptionState): string {
+  switch (state) {
+    case 'active':
+      return 'Paid up';
+    case 'reminder':
+      return 'Bill coming up';
+    case 'due':
+      return 'Bill due today';
+    case 'grace':
+      return 'Unpaid, in grace period';
+    case 'locked':
+      return 'Locked';
+  }
+}
+
+/** What the state means for the shop, in one sentence. */
+export function subscriptionStateExplanation(state: SubscriptionState): string {
+  switch (state) {
+    case 'active':
+      return 'Nothing is owed yet. The next bill is more than a week away.';
+    case 'reminder':
+      return 'The next bill is within a week. Nothing is locked.';
+    case 'due':
+      return 'The bill is due today and has not been paid.';
+    case 'grace':
+      return 'The bill date has passed and the bill is unpaid. Printing continues until the grace period ends.';
+    case 'locked':
+      return 'The grace period has ended and the bill is unpaid. The shop\'s QR points are locked until it is paid.';
+  }
+}
+
+export function subscriptionTone(state: SubscriptionState): Tone {
+  switch (state) {
+    case 'active':
+      return 'ok';
+    case 'reminder':
+      return 'amber';
+    case 'due':
+    case 'grace':
+      return 'warn';
+    case 'locked':
+      return 'bad';
+  }
+}
+
+/** Printers billed at most at the top tier; the subscription amount is capped the same way. */
+export const SUBSCRIPTION_PRINTER_CAP = 4;
+
+export function subscriptionSummary(sub: PlatformShopSubscription): { label: string; explanation: string; tone: Tone } {
+  return {
+    label: subscriptionStateLabel(sub.state),
+    explanation: subscriptionStateExplanation(sub.state),
+    tone: subscriptionTone(sub.state),
+  };
 }

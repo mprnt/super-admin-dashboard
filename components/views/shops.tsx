@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { qs, seg } from '../../lib/client/api';
 import { useResource } from '../../lib/client/console';
-import { actionLabel, count, dateTime, money } from '../../lib/format';
+import { actionLabel, count, dateTime, money, shortDate } from '../../lib/format';
 import {
   colorLabel,
   kioskLabelMap,
@@ -13,11 +13,13 @@ import {
   shopTotals,
   sortedLoadouts,
   sortedPrinters,
+  SUBSCRIPTION_PRINTER_CAP,
+  subscriptionSummary,
   type PriceLine,
 } from '../../lib/shops.ts';
-import type { AuditEntry, PlatformShopOverview, PlatformShopPrinter, PlatformShopSummary } from '../../lib/types';
+import type { AuditEntry, PlatformShopOverview, PlatformShopPrinter, PlatformShopSubscription, PlatformShopSummary } from '../../lib/types';
 import { DataTable, PageHeader } from '../ui/data';
-import { Button, ErrorState, Field, Input, Loading, Notice, Panel, Pill, Stat, cx } from '../ui/primitives';
+import { Button, ErrorState, Field, Input, KV, Loading, Notice, Panel, Pill, Stat, cx } from '../ui/primitives';
 import { Id, RawRecord, StatusPill, short } from './common';
 
 /** The view-only line every shop page carries. Nothing on these pages writes. */
@@ -157,6 +159,7 @@ export function ShopView({ shopId }: { shopId: string }) {
       </div>
 
       <div className="grid gap-4">
+        <SubscriptionPanel subscription={data.subscription} />
         <PrintersPanel printers={sortedPrinters(printers)} />
         <PricesPanel
           title="Prices in force"
@@ -183,6 +186,48 @@ export function ShopView({ shopId }: { shopId: string }) {
         <RawRecord value={data} label="Shop record" />
       </div>
     </>
+  );
+}
+
+function SubscriptionPanel({ subscription }: { subscription: PlatformShopSubscription | null }) {
+  return (
+    <Panel
+      title="Monthly subscription"
+      hint="Read only. This shows where the shop stands on its software bill. Nothing here takes a payment or changes the bill."
+    >
+      {!subscription ? (
+        <Notice tone="warn">No subscription is on record for this shop yet.</Notice>
+      ) : (
+        <SubscriptionDetail subscription={subscription} />
+      )}
+    </Panel>
+  );
+}
+
+function SubscriptionDetail({ subscription: sub }: { subscription: PlatformShopSubscription }) {
+  const summary = subscriptionSummary(sub);
+  return (
+    <div className="grid gap-4">
+      <div>
+        <Pill tone={summary.tone} dot>
+          {summary.label}
+        </Pill>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-ink/85">{summary.explanation}</p>
+      </div>
+      <KV
+        columns={3}
+        items={[
+          {
+            label: 'Printers billed',
+            value: `${count(sub.printerCount)} (billed for up to ${SUBSCRIPTION_PRINTER_CAP})`,
+          },
+          { label: 'Monthly amount', value: <span className="tnum">{money(sub.amount)} a month</span> },
+          { label: 'Bill date', value: shortDate(sub.billDate) },
+          { label: 'Grace ends', value: sub.graceEndsOn ? shortDate(sub.graceEndsOn) : 'Not applicable' },
+          { label: 'Last paid bill date', value: sub.lastPaidBillDate ? shortDate(sub.lastPaidBillDate) : 'None yet' },
+        ]}
+      />
+    </div>
   );
 }
 
