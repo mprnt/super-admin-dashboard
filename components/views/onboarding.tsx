@@ -572,7 +572,7 @@ export function NewPartnerWizard() {
             <Button onClick={() => void saveDraft()} disabled={busy}>
               {busy ? 'Saving…' : 'Save draft'}
             </Button>
-            {step < STEPS.length - 2 && (
+            {step < STEPS.length - 1 && (
               <Button variant="primary" onClick={next} disabled={busy}>
                 Continue
               </Button>
