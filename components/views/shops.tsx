@@ -75,7 +75,7 @@ export function ShopsView() {
 
           <div className="p-3 md:p-4">
             <DataTable
-              caption="Shops"
+              caption="Shops" paginate
               rows={rows}
               rowKey={(s) => s.id}
               empty={q ? 'No shop matches this search' : 'No shops yet'}
@@ -151,7 +151,7 @@ export function ShopView({ shopId }: { shopId: string }) {
         <Notice tone="info">{VIEW_ONLY}</Notice>
       </div>
 
-      <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         <Stat label="QR points" value={count(kiosks)} sub="with a printer" />
         <Stat label="Printers" value={count(printers.length)} />
         <Stat label="Paper types on" value={count(onCount)} sub="across all printers" />

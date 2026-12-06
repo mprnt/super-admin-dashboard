@@ -74,7 +74,7 @@ export function Modal({
         tabIndex={-1}
         className={cx(
           'safe-bottom flex w-full flex-col bg-surface shadow-sheet outline-none',
-          'max-h-[92dvh] rounded-t-2xl border border-line md:max-h-[88vh] md:rounded-xl',
+          'max-h-[92dvh] rounded-t-[10px] border border-line md:max-h-[88vh] md:rounded-[6px]',
           full ? 'h-[92dvh] md:h-auto' : '',
           wide ? 'md:max-w-3xl' : 'md:max-w-lg',
           'w-full'
@@ -90,7 +90,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-mute hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-text md:h-8 md:w-8"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-[5px] text-mute hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-text md:h-8 md:w-8"
           >
             <span aria-hidden className="text-[15px] leading-none">✕</span>
           </button>
@@ -253,7 +253,7 @@ export function SecretDialog({
 
         <div>
           <div className="mb-2 text-sm font-medium text-ink">{label}</div>
-          <code className="block select-all break-all rounded-2xl border border-line bg-bg px-4 py-4 font-mono text-[15px] leading-relaxed text-ink">
+          <code className="block select-all break-all rounded-[6px] border border-line bg-bg px-4 py-4 font-mono text-[15px] leading-relaxed text-ink">
             {value ?? ''}
           </code>
           <Button onClick={() => void copy()} aria-label="Copy to clipboard" className="mt-3 w-full">

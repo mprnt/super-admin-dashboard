@@ -1,16 +1,17 @@
 'use client';
 
+import { ScopeFilters, useScope } from '../ui/scope';
 import { useEffect, useState, type FormEvent } from 'react';
 import { call, messageOf, qs } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
 import { actionLabel, count, dateTime } from '../../lib/format';
 import type { AdminRole, AuditEntry, Lead, PermissionCatalogue, QueueStatus } from '../../lib/types';
-import { DataTable, PageHeader, useToast } from '../ui/data';
+import { DataTable, PageHeader, Pagination, useToast } from '../ui/data';
 import { Button, Field, Input, KV, Notice, Panel, Pill, Select, Stat, cx } from '../ui/primitives';
 import { Modal } from '../ui/dialogs';
 import { ROLE_LABEL, RawRecord, roleTone } from './common';
 
-const PAGE = 50;
+const DEFAULT_PAGE = 25;
 
 // ---------------------------------------------------------------------------
 // Audit trail
@@ -24,19 +25,21 @@ export function AuditView({ orgId }: { orgId?: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE);
   const [detail, setDetail] = useState<AuditEntry | null>(null);
+  const [scope, setScope] = useScope();
 
   const actions = useResource<{ actions: string[] }>('audit/actions');
   const org = orgId ? ctx.organizations.find((o) => o.id === orgId) : null;
 
   const path = `audit${qs({
-    organizationId: orgId,
+    organizationId: orgId ?? (scope.orgId || undefined),
     action: action || undefined,
     category,
     actorScope: orgId ? undefined : actorScope || undefined,
     from: from || undefined,
     to: to || undefined,
-    limit: PAGE,
+    limit: pageSize,
     offset,
   })}`;
   const audit = useResource<{ total: number; entries: AuditEntry[] }>(path);
@@ -47,7 +50,7 @@ export function AuditView({ orgId }: { orgId?: string }) {
     <>
       <PageHeader
         crumbs={org ? [{ label: 'Partners', href: '/partners' }, { label: org.name, href: `/partners/${org.id}` }] : undefined}
-        title={orgId ? 'Audit' : 'Audit trail'}
+        title={orgId ? 'Activity log' : 'Activity log'}
         meta={<span>Every administrative action, who took it, and from which address. Entries are never edited or deleted.</span>}
         actions={
           <Button size="sm" onClick={audit.reload}>
@@ -57,6 +60,16 @@ export function AuditView({ orgId }: { orgId?: string }) {
       />
 
       <Panel>
+        {!orgId && (
+          <ScopeFilters
+            scope={scope}
+            show={['partner']}
+            onChange={(n) => {
+              setScope(n);
+              setOffset(0);
+            }}
+          />
+        )}
         <div className="mb-4 grid gap-3 md:grid-cols-5">
           <Field label="Action">
             <Select value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }}>
@@ -139,7 +152,18 @@ export function AuditView({ orgId }: { orgId?: string }) {
           ]}
         />
 
-        <Pager offset={offset} total={total} onOffset={setOffset} />
+        <Pagination
+          offset={offset}
+          total={total}
+          pageSize={pageSize}
+          onOffset={setOffset}
+          onPageSize={(n) => {
+            setPageSize(n);
+            setOffset(0);
+          }}
+          loading={audit.loading}
+          noun="entries"
+        />
       </Panel>
 
       <Modal open={detail !== null} onClose={() => setDetail(null)} title={detail ? actionLabel(detail.action) : ''}>
@@ -156,33 +180,13 @@ export function AuditView({ orgId }: { orgId?: string }) {
                 { label: 'IP address', value: detail.ipAddress, mono: true },
               ]}
             />
-            <pre className="max-h-64 overflow-auto rounded-2xl bg-raised p-4 font-mono text-[12px] leading-relaxed text-ink">
+            <pre className="max-h-64 overflow-auto rounded-[6px] bg-raised p-4 font-mono text-[12px] leading-relaxed text-ink">
               {JSON.stringify(detail.details ?? {}, null, 2)}
             </pre>
           </div>
         )}
       </Modal>
     </>
-  );
-}
-
-function Pager({ offset, total, onOffset }: { offset: number; total: number; onOffset: (n: number) => void }) {
-  const first = total === 0 ? 0 : offset + 1;
-  const last = Math.min(offset + PAGE, total);
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-mute">
-      <span>
-        {first}–{last} of {count(total)}
-      </span>
-      <div className="flex gap-2">
-        <Button size="sm" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - PAGE))}>
-          Previous
-        </Button>
-        <Button size="sm" disabled={offset + PAGE >= total} onClick={() => onOffset(offset + PAGE)}>
-          Next
-        </Button>
-      </div>
-    </div>
   );
 }
 
@@ -221,7 +225,7 @@ export function QueueView() {
         <Stat label="Failed" value={count(q?.failed)} tone={q && q.failed > 0 ? 'bad' : undefined} />
       </div>
       <p className="mt-4 text-sm text-mute">
-        Failed jobs are listed on the <a className="text-ink underline-offset-2 hover:text-brand-text hover:underline" href="/attention">Attention</a> page with their
+        Failed jobs are listed on the <a className="text-ink underline-offset-2 hover:text-brand-text hover:underline" href="/attention">Unprinted jobs</a> page with their
         error, and a paid one can be refunded from there.
       </p>
     </>
@@ -234,8 +238,9 @@ export function QueueView() {
 
 export function LeadsView() {
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE);
   const [open, setOpen] = useState<string | null>(null);
-  const leads = useResource<{ leads: Lead[]; pagination: { total: number } }>(`leads${qs({ limit: PAGE, offset })}`);
+  const leads = useResource<{ leads: Lead[]; pagination: { total: number } }>(`leads${qs({ limit: pageSize, offset })}`);
   const total = leads.data?.pagination.total ?? 0;
 
   return (
@@ -259,7 +264,18 @@ export function LeadsView() {
             { key: 'msg', header: 'Message', cell: (l) => <span className={cx('line-clamp-2 max-w-md', open === l.id ? 'whitespace-pre-wrap' : '')}>{l.message}</span> },
           ]}
         />
-        <Pager offset={offset} total={total} onOffset={setOffset} />
+        <Pagination
+          offset={offset}
+          total={total}
+          pageSize={pageSize}
+          onOffset={setOffset}
+          onPageSize={(n) => {
+            setPageSize(n);
+            setOffset(0);
+          }}
+          loading={leads.loading}
+          noun="enquiries"
+        />
       </Panel>
     </>
   );

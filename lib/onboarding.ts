@@ -124,6 +124,18 @@ export function checkBusiness(b: {
   return e;
 }
 
+/** Whose Razorpay account takes the partner's payments. Chosen on the Business step. */
+export function checkPaymentAccount(m: { paymentMode?: string | null; paymentModeUntil?: string | null }): FieldErrors {
+  const e: FieldErrors = {};
+  if (m.paymentMode !== 'platform' && m.paymentMode !== 'shop') {
+    e.paymentMode = 'Choose whose Razorpay account takes the payments';
+  }
+  if (m.paymentModeUntil && !/^\d{4}-\d{2}-\d{2}$/.test(m.paymentModeUntil)) {
+    e.paymentModeUntil = 'Use a date, for example 2027-01-31';
+  }
+  return e;
+}
+
 export function checkOwner(o: { fullName?: string; email?: string; phone?: string | null }): FieldErrors {
   const e: FieldErrors = {};
   if (!o.fullName?.trim()) e.fullName = 'Required';

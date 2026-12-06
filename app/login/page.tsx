@@ -3,50 +3,47 @@ import { LoginForm } from '@/components/console/LoginForm';
 import { MprntLogo } from '@/components/MprntLogo';
 
 const POINTS = [
-  'Every Model 1 partner, QR point, printer and person',
-  'Bank, UPI and rates for each shop, and who set them',
-  'Paid jobs that have not printed, before they become refunds',
+  ['I.', 'Every partner, QR point, printer and person.'],
+  ['II.', 'Bank, UPI and rates for each shop, and who set them.'],
+  ['III.', 'Paid jobs that have not printed, before they become refunds.'],
 ];
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-[100dvh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <section className="relative flex flex-col justify-between overflow-hidden bg-side px-6 pb-8 pt-[max(env(safe-area-inset-top),2rem)] text-side-ink md:px-12 lg:py-12">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '22px 22px' }}
-        />
-        <MprntLogo variant="full" className="relative h-16 w-auto self-start text-side-ink lg:h-20" />
-
-        <div className="relative mt-10 max-w-md lg:mt-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Platform console</p>
-          <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-tight md:text-[38px]">Everything about every shop, in one place.</h1>
-          <ul className="mt-6 hidden space-y-2.5 lg:block">
-            {POINTS.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 text-[14px] text-side-ink/85">
-                <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                {p}
-              </li>
-            ))}
-          </ul>
+    <main className="grid min-h-[100dvh] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      {/* The front page of the ledger: forest green ground, ruled in paper. */}
+      <section className="relative flex flex-col justify-between bg-[#0F3B26] px-6 pb-6 pt-[max(env(safe-area-inset-top),1.5rem)] text-[#F4F1E8] md:px-14 lg:py-14">
+        <div className="flex items-center justify-between border-b border-[#F4F1E8]/30 pb-4">
+          <MprntLogo variant="full" className="h-9 w-auto text-[#F4F1E8] lg:h-11" />
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-[#86DEA8] md:inline">Admin console</span>
         </div>
 
-        <p className="relative mt-8 hidden text-[12px] text-side-mute lg:block">For MPRNT platform operators only.</p>
+        <div className="hidden max-w-xl lg:block">
+          <h1 className="text-[60px] font-normal leading-[1.02] tracking-tight">
+            Every shop, printer and rupee, <span className="italic text-[#86DEA8]">accounted for.</span>
+          </h1>
+          <ol className="mt-12 border-t border-[#F4F1E8]/30">
+            {POINTS.map(([n, t]) => (
+              <li key={n} className="grid grid-cols-[48px_1fr] border-b border-[#F4F1E8]/30 py-4 text-[16px] text-[#F4F1E8]/85">
+                <span className="serif text-[#86DEA8]">{n}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <p className="hidden font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#F4F1E8]/55 lg:block">For MPRNT platform operators only</p>
       </section>
 
-      <section className="flex items-start justify-center bg-bg px-5 pb-10 pt-8 md:items-center md:pt-0">
+      <section className="flex items-start justify-center bg-bg px-5 pb-10 pt-10 md:items-center md:pt-0">
         <div className="w-full max-w-[400px]">
-          <div className="rounded-xl border border-line bg-surface p-5 md:p-7">
-            <h2 className="text-[18px] font-semibold tracking-tight text-ink">Sign in</h2>
-            <p className="mb-5 mt-1 text-[13px] text-mute">With your MPRNT platform account.</p>
-            <Suspense fallback={<div className="h-72" />}>
-              <LoginForm />
-            </Suspense>
-          </div>
-          <p className="mt-5 text-center text-[12px] leading-relaxed text-mute">
-            Shop accounts sign in to the shop dashboard. Sign-in attempts, and every change made here, are recorded.
-          </p>
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-mute">Operators</p>
+          <h2 className="mt-2 text-[40px] font-medium leading-none text-ink">Sign in</h2>
+          <div className="mb-7 mt-4 border-b-[3px] border-double border-ink/80" />
+          <Suspense fallback={<div className="h-72" />}>
+            <LoginForm />
+          </Suspense>
+          <p className="mt-6 border-t border-line pt-4 text-[12.5px] leading-relaxed text-mute">Sign-in attempts, and every change made here, are recorded.</p>
         </div>
       </section>
     </main>

@@ -38,23 +38,16 @@ CSP, formatting, the tree). `npm run typecheck`, `npm run lint`, `npm run build`
 
 ---
 
-## Design: light, dark, and built for a phone
+## Design: a print-shop ledger
 
-The palette is MPrnt's: **forest green `#195032`** for the main colour, and **warm
-off-white `#F7F5EF`** for the body colour. Dark mode uses the same green lifted for
-legibility on a deep green-black ground.
+The console reads like a printed ledger, not a dashboard of cards.
 
-- **Theme.** Light by default, or the system setting. A **System / Light / Dark**
-  switch lives in *More* on a phone and in the top bar on a desktop. The choice is
-  stored on this device only, and a script in `app/layout.tsx` applies it before the
-  first paint, so there is no flash.
-- **Phone.** A bottom tab bar holds Home, Partners, Printers, Attention and More.
-  The navigator opens as a full sheet from *More → Explorer*, and Find (`⌘K`) is in the
-  top bar. Dialogs rise as bottom sheets with a grab handle, above the home indicator.
-  Every control is at least 44px tall. Inputs are 16px so iOS does not zoom on focus.
-  Lists are cards, and no page scrolls sideways. Wide tables scroll inside their own box.
-- **Desktop.** The navigator is a sidebar, and lists are dense tables.
-- **Motion.** Respects `prefers-reduced-motion`.
+- **Paper and ink.** A warm off-white page, forest-green ink, mint only on dark ground. Sections sit on the page and are separated by rules, not boxed in cards. Light, dark and system themes.
+- **Type.** Headings and large figures are serif, identifiers, times and amounts are monospace, the rest is the system sans. Status is a small outlined capital stamp.
+- **Top navigation.** Five sections (Today, Partners, Fleet, Money, Admin), a second row for the pages of the section you are in, and the partners you opened last. Search is Cmd/Ctrl+K. On a phone: a bottom bar (Home, Partners, Attention, Printers, More).
+- **Overview.** A written briefing of the day where each part links to the page behind it, revenue with a scrubbable line chart, paid-but-unprinted jobs as tickets, a fleet board with paper and ink gauges, and partner, onboarding, enquiry and audit ledgers.
+- **Long lists.** Server-paged lists (jobs, audit, leads) and client-paged tables share one footer with 25, 50 or 100 rows per page, so 2 shops or 500 look the same.
+- **Loading and errors.** First load shows placeholders and retries by itself; reads are de-duplicated and retried on 429/5xx with plain-language messages.
 
 ## What you can see and change
 

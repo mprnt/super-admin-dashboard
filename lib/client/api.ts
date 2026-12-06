@@ -36,18 +36,44 @@ export function seg(value: string): string {
   return encodeURIComponent(value);
 }
 
-export async function call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+/** Identical GETs started together share one request, so a page and the shell do not both ask. */
+const inflight = new Map<string, Promise<unknown>>();
+
+const BUSY = new Set([429, 502, 503, 504]);
+const RETRY_DELAYS_MS = [900, 2200, 4500];
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function send<T>(method: string, path: string, body: unknown): Promise<T> {
   const hasBody = body !== undefined;
+  // Only a read is repeated. A change is sent once: repeating it could do it twice.
+  const attempts = method === 'GET' ? RETRY_DELAYS_MS.length + 1 : 1;
 
-  const res = await fetch(`/api/proxy/${path}`, {
-    method,
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
-    body: hasBody ? JSON.stringify(body) : undefined,
-    credentials: 'same-origin',
-    cache: 'no-store',
-  });
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`/api/proxy/${path}`, {
+      method,
+      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+      body: hasBody ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (BUSY.has(res.status) && attempt < attempts - 1) {
+      const retryAfter = Number(res.headers.get('retry-after'));
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : (RETRY_DELAYS_MS[attempt] ?? 4500);
+      await sleep(wait + Math.round(Math.random() * 300));
+      continue;
+    }
+    return readResponse<T>(res);
+  }
+}
 
-  return readResponse<T>(res);
+export function call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  if (method !== 'GET') return send<T>(method, path, body);
+  const pending = inflight.get(path) as Promise<T> | undefined;
+  if (pending) return pending;
+  const request = send<T>(method, path, undefined).finally(() => inflight.delete(path));
+  inflight.set(path, request);
+  return request;
 }
 
 /**
@@ -84,7 +110,7 @@ async function readResponse<T>(res: Response): Promise<T> {
     ) {
       window.location.assign('/account?first=1');
     }
-    throw new ApiError(json.message || `Request failed (${res.status})`, res.status, json.code);
+    throw new ApiError(json.message || plainStatus(res.status), res.status, json.code);
   }
 
   return (json.data ?? json) as T;
@@ -106,6 +132,15 @@ export async function downloadFile(path: string, filename: string): Promise<void
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** What a status means to an operator, instead of the number alone. */
+function plainStatus(status: number): string {
+  if (status === 429) return 'The server is busy right now. Wait a few seconds and try again.';
+  if (status === 502 || status === 503 || status === 504) return 'The platform API is not answering. Try again in a moment.';
+  if (status === 404) return 'That was not found. It may have been removed.';
+  if (status === 403) return 'Your account is not allowed to do that.';
+  return `Something went wrong (error ${status}).`;
 }
 
 export function messageOf(error: unknown): string {

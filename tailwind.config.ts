@@ -34,10 +34,12 @@ const config: Config = {
       },
       boxShadow: {
         card: 'var(--shadow-card)',
+        pop: 'var(--shadow-pop)',
         sheet: 'var(--shadow-sheet)',
       },
       fontFamily: {
-        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['ui-sans-serif', '-apple-system', 'SF Pro Text', 'Inter', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
+        serif: ['ui-serif', 'New York', 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
     },

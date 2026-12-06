@@ -82,8 +82,8 @@ const OPERATION_PAGES: TreeNode[] = [
   { id: 'all-staff', label: 'Staff and platform accounts', href: '/staff', kind: 'Page' },
   { id: 'all-sessions', label: 'Sessions', href: '/sessions', kind: 'Page' },
   { id: 'all-pricing', label: 'Pricing', href: '/pricing', kind: 'Page' },
-  { id: 'all-attention', label: 'Attention', href: '/attention', kind: 'Page' },
-  { id: 'all-audit', label: 'Audit trail', href: '/audit', kind: 'Page' },
+  { id: 'all-attention', label: 'Unprinted jobs', href: '/attention', kind: 'Page' },
+  { id: 'all-audit', label: 'Activity log', href: '/audit', kind: 'Page' },
   { id: 'permissions', label: 'Permissions', href: '/permissions', kind: 'Page' },
   { id: 'account', label: 'My account', href: '/account', kind: 'Page' },
 ];

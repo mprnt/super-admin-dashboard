@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
+import { ScopeFilters, useScope } from '../ui/scope';
 import { call, messageOf, qs, seg } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
 import { ago, count, dateTime, duration, money } from '../../lib/format';
@@ -43,7 +44,7 @@ export function QrPointsView({ orgId }: { orgId: string }) {
 
       <Panel>
         <DataTable
-          caption="QR points"
+          caption="QR points" paginate
           rows={mine}
           rowKey={(k) => k.id}
           empty="No QR points yet. Create one, or move one in from another partner."
@@ -135,7 +136,7 @@ function CreateQrPointDialog({ orgId, onClose, onDone }: { orgId: string; onClos
         <Field label="Location">
           <Input value={location} onChange={(e) => setLocation(e.target.value)} required maxLength={255} />
         </Field>
-        <fieldset className="grid gap-3 rounded-2xl border border-line p-3 sm:grid-cols-3">
+        <fieldset className="grid gap-3 rounded-[6px] border border-line p-3 sm:grid-cols-3">
           <legend className="px-1 text-xs text-mute">Starting capabilities</legend>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" className="h-4 w-4 accent-brand" checked={color} onChange={(e) => setColor(e.target.checked)} /> Colour
@@ -473,10 +474,14 @@ export function PrintersView({ orgId }: { orgId?: string }) {
   const toast = useToast();
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
+  const [scope, setScope] = useScope();
   const [enrolling, setEnrolling] = useState(false);
   const [secret, setSecret] = useState<{ title: string; label: string; value: string; note: string } | null>(null);
 
-  const scoped = orgId ? ctx.printers.filter((p) => p.organization?.id === orgId) : ctx.printers;
+  const scoped = ctx.printers
+    .filter((p) => !(orgId ?? scope.orgId) || p.organization?.id === (orgId ?? scope.orgId))
+    .filter((p) => !scope.kioskId || p.kiosk.id === scope.kioskId)
+    .filter((p) => !scope.printerId || p.printerId === scope.printerId);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -507,6 +512,7 @@ export function PrintersView({ orgId }: { orgId?: string }) {
       />
 
       <Panel>
+        <ScopeFilters scope={scope} onChange={setScope} lockedOrgId={orgId} show={['partner', 'qr']} />
         <div className="mb-4 grid gap-3 md:grid-cols-[1fr_200px]">
           <Field label="Search">
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, printer ID, QR point code or partner" />
@@ -566,7 +572,7 @@ export function PrinterTable({
   const href = (p: Printer) => `/partners/${p.organization?.id ?? orgId ?? ''}/printers/${encodeURIComponent(p.printerId)}`;
   return (
     <DataTable
-      caption="Printers"
+      caption="Printers" paginate
       rows={printers}
       rowKey={(p) => p.printerId}
       empty="No printers here yet"
@@ -812,7 +818,7 @@ export function PrinterDetailView({ orgId, printerId }: { orgId: string; printer
             </select>
           }
         >
-          <div className="mb-4 rounded-2xl bg-raised px-4 py-3 text-sm leading-relaxed text-ink">
+          <div className="mb-4 rounded-[6px] bg-raised px-4 py-3 text-sm leading-relaxed text-ink">
             {!s || s.paidJobs === 0 ? (
               <>This printer took no paid jobs {periodLabel}.</>
             ) : (

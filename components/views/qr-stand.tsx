@@ -73,9 +73,9 @@ export function QrStandPreview({ code, partner }: { code: string; partner: strin
         {preview ? (
           // A data URL, which next/image does not serve, so a plain img is right here.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt={`Stand for QR point ${code}`} className="w-full rounded-2xl border border-line shadow-card" />
+          <img src={preview} alt={`Stand for QR point ${code}`} className="w-full rounded-[6px] border border-line " />
         ) : (
-          <div aria-hidden className="aspect-[2/3] w-full rounded-2xl border border-line bg-raised" />
+          <div aria-hidden className="aspect-[2/3] w-full rounded-[6px] border border-line bg-raised" />
         )}
       </div>
       <div className="space-y-3">

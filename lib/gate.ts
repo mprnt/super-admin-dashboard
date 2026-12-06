@@ -43,6 +43,7 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   ['PATCH', 'organizations/:uuid'],
   // A partner's bank and UPI, set on its behalf when the shop has not.
   ['PATCH', 'organizations/:uuid/payout'],
+  ['PUT', 'organizations/:uuid/razorpay-keys'],
   ['DELETE', 'organizations/:uuid'],
   ['POST', 'organizations/:uuid/status'],
   ['POST', 'organizations/:uuid/kiosks'],
@@ -81,6 +82,10 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   ['GET', 'queue/status'],
   ['GET', 'attention'],
   ['POST', 'print-jobs/:uuid/refund'],
+  // Whether a paid job really came out of the printer. The operator reads the attempts
+  // and the printer's evidence, then records what was seen, once. The API checks the caller.
+  ['GET', 'print-jobs/:uuid/physical-outcome'],
+  ['POST', 'print-jobs/:uuid/physical-outcome'],
 
   // Pricing
   ['GET', 'pricing'],

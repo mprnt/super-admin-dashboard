@@ -39,6 +39,8 @@ test('the route allowlist admits what the console calls', () => {
     ['POST', ['printers', 'RPI_M002_01', 'revoke']],
     ['PUT', ['users', USER, 'permissions']],
     ['POST', ['print-jobs', ORG, 'refund']],
+    ['GET', ['print-jobs', ORG, 'physical-outcome']],
+    ['POST', ['print-jobs', ORG, 'physical-outcome']],
     ['GET', ['revenue-split']],
     ['GET', ['revenue-split', 'summary']],
     ['POST', ['revenue-split']],

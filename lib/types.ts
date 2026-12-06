@@ -5,6 +5,9 @@
 
 import type { BusinessModelId } from './models';
 
+/** platform = MPRNT's Razorpay account; shop = the shop's own. */
+export type PaymentMode = 'platform' | 'shop';
+
 export type OrgStatus = 'active' | 'suspended';
 
 export interface Organization {
@@ -14,6 +17,13 @@ export interface Organization {
   status: OrgStatus;
   /** The partnership model in force now. null = never recorded. */
   businessModel: BusinessModelId | null;
+  /** Whose Razorpay account takes this partner's payments. */
+  paymentMode: PaymentMode;
+  /** A note only: until when a shop is on MPRNT's account. Nothing acts on it. */
+  paymentModeUntil: string | null;
+  /** The shop's own key id (not secret). Null until one is connected. */
+  razorpayKeyId: string | null;
+  razorpayConnectedAt: string | null;
   timezone: string;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -310,6 +320,8 @@ export interface AttentionJob {
   errorCode: string | null;
   errorMessage: string | null;
   refundCandidate: boolean;
+  /** Who refunds this job: MPRNT for its own account, the shop for a shop's own account. */
+  refundBy: 'platform' | 'shop';
 }
 
 export interface Lead {
@@ -540,7 +552,7 @@ export interface OnboardingPayload {
     pan?: string | null;
     notes?: string | null;
   };
-  model?: { businessModel?: string };
+  model?: { businessModel?: string; paymentMode?: PaymentMode | null; paymentModeUntil?: string | null };
   terms?: { partnerSharePct?: number | null; startsOn?: string | null; note?: string };
   qrPoint?: { code?: string; name?: string; location?: string; paperSizes?: string[] } | null;
   owner?: { fullName?: string; email?: string; phone?: string | null };

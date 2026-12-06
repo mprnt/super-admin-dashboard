@@ -171,7 +171,7 @@ export function BillingPanel({ org }: { org: Organization }) {
       {contract && (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="rounded-2xl border border-line bg-surface px-4 py-3">
+            <div className="rounded-[6px] border border-line bg-surface px-4 py-3">
               <p className="text-[11px] uppercase tracking-wider text-mute">Status</p>
               <div className="mt-2">
                 <Pill tone={PHASE[contract.phase].tone}>{PHASE[contract.phase].label}</Pill>
@@ -209,7 +209,7 @@ export function BillingPanel({ org }: { org: Organization }) {
           </div>
 
           {hardwareSettled && !contract.goLiveOn && (
-            <div className="rounded-2xl border border-line p-4">
+            <div className="rounded-[6px] border border-line p-4">
               <h3 className="text-sm font-medium text-ink">Go live</h3>
               <p className="mt-1 text-xs text-mute">
                 The free month and the subscription clock start on this date. It cannot be in the future or before the sale.
@@ -235,7 +235,7 @@ export function BillingPanel({ org }: { org: Organization }) {
           )}
 
           <DataTable
-            caption="Invoices"
+            caption="Invoices" paginate
             rows={contract.invoices}
             rowKey={(i) => i.id}
             empty="No invoices yet"
@@ -279,7 +279,7 @@ export function BillingPanel({ org }: { org: Organization }) {
           />
 
           {target && (
-            <div className="rounded-2xl border border-line p-4">
+            <div className="rounded-[6px] border border-line p-4">
               <h3 className="text-sm font-medium text-ink">
                 {action === 'paid' ? 'Record a payment' : 'Waive a charge'}: {target.label}
               </h3>
@@ -293,7 +293,7 @@ export function BillingPanel({ org }: { org: Organization }) {
                       <select
                         value={method}
                         onChange={(e) => setMethod(e.target.value as BillingPaymentMethod)}
-                        className="w-full rounded-2xl border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm"
+                        className="w-full rounded-[6px] border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm"
                       >
                         {METHODS.map((m) => (
                           <option key={m.value} value={m.value}>{m.label}</option>
@@ -453,7 +453,7 @@ function PortfolioSection() {
       </div>
       <div className="mt-4">
         <DataTable
-          caption="Partners on Model 1"
+          caption="Partners on Model 1" paginate
           rows={portfolio.data.rows}
           rowKey={(r) => r.organizationId}
           empty="No Model 1 sale has been recorded yet"
@@ -542,7 +542,7 @@ function PlansSection() {
         <Notice tone="warn">No Model 1 price is in force yet. No sale can be recorded until one is published.</Notice>
       )}
 
-      <div className="mt-6 rounded-2xl border border-line p-4">
+      <div className="mt-6 rounded-[6px] border border-line p-4">
         <h3 className="text-sm font-medium text-ink">Publish a new price</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Field label="Hardware (₹, incl. GST)" error={hardware !== '' && !money2(hardware) ? 'Enter an amount, up to two decimals' : null}>
@@ -561,7 +561,7 @@ function PlansSection() {
             <select
               value={startMode}
               onChange={(e) => setStartMode(e.target.value as 'now' | 'date')}
-              className="w-full rounded-2xl border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm"
+              className="w-full rounded-[6px] border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm"
             >
               <option value="now">Now</option>
               <option value="date">On a date (midnight IST)</option>
@@ -587,7 +587,7 @@ function PlansSection() {
 
       <div className="mt-6">
         <DataTable
-          caption="Price history"
+          caption="Price history" paginate
           rows={plans.data.plans}
           rowKey={(p) => p.id}
           empty="No price has been published"

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -31,6 +32,12 @@ export interface ConsoleData {
   /** Every rate published, newest first: each partner's own and the MPRNT default. */
   priceLists: PriceList[];
   ready: boolean;
+  /** True once the first load has succeeded. Before it, an empty list means "not loaded", not "none". */
+  loaded: boolean;
+  /** When the data was last read, as a time in milliseconds, or null before the first load. */
+  updatedAt: number | null;
+  /** True while a reload is in flight. */
+  refreshing: boolean;
   error: string | null;
   reload: () => void;
 }
@@ -45,12 +52,18 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
     users: StaffUser[];
     priceLists: PriceList[];
     ready: boolean;
+    loaded: boolean;
+    updatedAt: number | null;
+    refreshing: boolean;
     error: string | null;
-  }>({ organizations: [], kiosks: [], printers: [], users: [], priceLists: [], ready: false, error: null });
+  }>({ organizations: [], kiosks: [], printers: [], users: [], priceLists: [], ready: false, loaded: false, updatedAt: null, refreshing: true, error: null });
   const [tick, setTick] = useState(0);
+  const failures = useRef(0);
 
   useEffect(() => {
     let live = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    setState((s) => ({ ...s, refreshing: true }));
 
     Promise.all([
       call<{ organizations: Organization[] }>('GET', 'organizations'),
@@ -72,16 +85,28 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
           users: users.users.filter((u) => u.organizationId === null || partnerIds.has(u.organizationId)),
           priceLists: prices.priceLists.filter((p) => p.organizationId === null || partnerIds.has(p.organizationId)),
           ready: true,
+          loaded: true,
+          updatedAt: Date.now(),
+          refreshing: false,
           error: null,
         });
+        failures.current = 0;
       })
       .catch((e: unknown) => {
         if (!live) return;
-        setState((s) => ({ ...s, ready: true, error: messageOf(e) }));
+        // Keep what is already on screen. Only the first load has nothing to keep, and it
+        // tries again by itself, a little later each time, rather than leaving the operator
+        // looking at a console that seems empty.
+        failures.current += 1;
+        setState((s) => ({ ...s, ready: true, refreshing: false, error: messageOf(e) }));
+        if (failures.current <= 6) {
+          retry = setTimeout(() => setTick((t) => t + 1), Math.min(4000 * failures.current, 20000));
+        }
       });
 
     return () => {
       live = false;
+      if (retry) clearTimeout(retry);
     };
   }, [tick]);
 

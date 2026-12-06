@@ -3,93 +3,102 @@
 @tailwind utilities;
 
 /*
- * MPRNT platform console: design tokens.
+ * MPRNT platform console: a print-shop ledger.
  *
- *   Brand green #015037  - the logo's own green: primary actions, active states, links
- *   Deep green  #013D2A  - the navigation rail
- *   Mint        #86DEA8  - the one accent: the active marker in the rail, live signals
+ * The console reads like a printed ledger, not a dashboard of cards. Paper, ink and one
+ * green:
  *
- * Surfaces are white on a cool off-white page and are separated by hairlines, not
- * shadows, so dense tables stay calm. Tokens are RGB triplets so Tailwind can add
- * opacity. Light is the default. Dark applies when the system prefers it, unless the
- * operator picked light, or when the operator picked dark. The chosen theme is set
- * before first paint by the script in app/layout.tsx, so there is no flash.
+ *   Paper        - the warm off-white page (#F7F5EF). Sections sit on it directly, separated
+ *                  by rules, not boxed in cards.
+ *   Forest green - the brand ink (#195032): rules, links, the active page, primary actions.
+ *   Mint         - used only on dark ground, as a highlight.
+ *   Red / amber  - only for something that needs a person.
+ *
+ * Headings and large figures are set in a serif; identifiers, times and amounts in a
+ * monospace; the rest in the system sans. Status is a stamp (a small outlined capital label),
+ * not a coloured pill. Tokens are RGB triplets so Tailwind can add opacity. Light is the
+ * default. Dark applies when the system prefers it, unless the operator picked light, or when
+ * the operator picked dark. The choice is set before first paint by the script in
+ * app/layout.tsx, so there is no flash.
  */
 
 :root {
-  --c-bg: 244 246 242;
-  --c-surface: 255 255 255;
-  --c-raised: 239 242 237;
-  --c-line: 223 228 221;
-  --c-line-strong: 200 208 199;
-  --c-ink: 14 29 21;
-  --c-mute: 90 105 96;
-  --c-brand: 1 80 55;
-  --c-brand-text: 1 80 55;
-  --c-brand-ink: 255 255 255;
-  --c-brand-soft: 225 240 231;
+  --c-bg: 247 245 239;
+  --c-surface: 252 251 247;
+  --c-raised: 239 236 227;
+  --c-line: 224 219 206;
+  --c-line-strong: 192 186 170;
+  --c-ink: 17 28 21;
+  --c-mute: 98 105 93;
+  --c-brand: 25 80 50;
+  --c-brand-text: 25 80 50;
+  --c-brand-ink: 250 248 241;
+  --c-brand-soft: 226 236 224;
   --c-accent: 134 222 168;
-  --c-side: 1 61 42;
-  --c-side-ink: 238 246 241;
-  --c-side-mute: 150 190 168;
-  --c-ok: 18 120 72;
-  --c-warn: 166 98 0;
-  --c-bad: 190 38 28;
-  --c-info: 38 96 160;
-  --shadow-card: 0 1px 0 rgb(14 29 21 / 0.03);
-  --shadow-sheet: 0 24px 60px -20px rgb(14 29 21 / 0.35);
+  --c-side: 252 251 247;
+  --c-side-ink: 17 28 21;
+  --c-side-mute: 98 105 93;
+  --c-ok: 24 108 58;
+  --c-warn: 160 92 8;
+  --c-bad: 176 44 34;
+  --c-info: 38 88 150;
+  --shadow-card: 0 1px 0 rgb(17 28 21 / 0.04);
+  --shadow-pop: 0 10px 28px -10px rgb(17 28 21 / 0.28), 0 2px 6px rgb(17 28 21 / 0.08);
+  --shadow-sheet: 0 28px 70px -24px rgb(17 28 21 / 0.5);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-bg: 9 16 12;
-    --c-surface: 15 25 19;
-    --c-raised: 21 34 27;
-    --c-line: 33 50 41;
-    --c-line-strong: 52 74 61;
-    --c-ink: 232 241 235;
-    --c-mute: 146 166 154;
-    --c-brand: 30 122 84;
-    --c-brand-text: 122 212 164;
-    --c-brand-ink: 255 255 255;
-    --c-brand-soft: 20 44 32;
+    --c-bg: 10 16 12;
+    --c-surface: 16 24 19;
+    --c-raised: 23 33 27;
+    --c-line: 36 49 41;
+    --c-line-strong: 58 75 64;
+    --c-ink: 238 240 231;
+    --c-mute: 148 160 148;
+    --c-brand: 38 112 74;
+    --c-brand-text: 134 222 168;
+    --c-brand-ink: 250 248 241;
+    --c-brand-soft: 19 40 29;
     --c-accent: 134 222 168;
-    --c-side: 3 36 25;
-    --c-side-ink: 232 241 235;
-    --c-side-mute: 128 156 140;
-    --c-ok: 118 206 158;
+    --c-side: 16 24 19;
+    --c-side-ink: 238 240 231;
+    --c-side-mute: 148 160 148;
+    --c-ok: 112 208 150;
     --c-warn: 240 188 84;
-    --c-bad: 248 124 113;
-    --c-info: 132 182 246;
-    --shadow-card: 0 0 0 1px rgb(33 50 41 / 0.6);
-    --shadow-sheet: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+    --c-bad: 250 128 116;
+    --c-info: 130 180 246;
+    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(58 75 64 / 0.6);
+    --shadow-sheet: 0 28px 70px -24px rgb(0 0 0 / 0.85);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --c-bg: 9 16 12;
-  --c-surface: 15 25 19;
-  --c-raised: 21 34 27;
-  --c-line: 33 50 41;
-  --c-line-strong: 52 74 61;
-  --c-ink: 232 241 235;
-  --c-mute: 146 166 154;
-  --c-brand: 30 122 84;
-  --c-brand-text: 122 212 164;
-  --c-brand-ink: 255 255 255;
-  --c-brand-soft: 20 44 32;
+  --c-bg: 10 16 12;
+  --c-surface: 16 24 19;
+  --c-raised: 23 33 27;
+  --c-line: 36 49 41;
+  --c-line-strong: 58 75 64;
+  --c-ink: 238 240 231;
+  --c-mute: 148 160 148;
+  --c-brand: 38 112 74;
+  --c-brand-text: 134 222 168;
+  --c-brand-ink: 250 248 241;
+  --c-brand-soft: 19 40 29;
   --c-accent: 134 222 168;
-  --c-side: 3 36 25;
-  --c-side-ink: 232 241 235;
-  --c-side-mute: 128 156 140;
-  --c-ok: 118 206 158;
+  --c-side: 16 24 19;
+  --c-side-ink: 238 240 231;
+  --c-side-mute: 148 160 148;
+  --c-ok: 112 208 150;
   --c-warn: 240 188 84;
-  --c-bad: 248 124 113;
-  --c-info: 132 182 246;
-  --shadow-card: 0 0 0 1px rgb(33 50 41 / 0.6);
-  --shadow-sheet: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  --c-bad: 250 128 116;
+  --c-info: 130 180 246;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(58 75 64 / 0.6);
+  --shadow-sheet: 0 28px 70px -24px rgb(0 0 0 / 0.85);
   color-scheme: dark;
 }
 
@@ -102,16 +111,36 @@ html {
 body {
   background: rgb(var(--c-bg));
   color: rgb(var(--c-ink));
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: ui-sans-serif, -apple-system, 'SF Pro Text', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  font-feature-settings: 'cv11', 'ss01';
+  letter-spacing: -0.004em;
+  font-feature-settings: 'cv11', 'ss01', 'calt';
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Headings and large figures are set in a serif: it is what gives the ledger its voice. */
+h1,
+h2,
+h3,
+.serif {
+  font-family: ui-serif, 'New York', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+/* A perforated edge, for tickets and receipts. */
+.perf {
+  border-top: 1.5px dashed rgb(var(--c-line-strong));
+}
+
+/* Ruled paper: a faint baseline grid behind the page header. */
+.ledger-lines {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgb(var(--c-line) / 0.55) 27px, rgb(var(--c-line) / 0.55) 28px);
+}
+
 ::selection {
-  background: rgb(var(--c-brand-text) / 0.3);
+  background: rgb(var(--c-brand-text) / 0.28);
 }
 
 /* Visible focus for keyboard users, in both themes. */
@@ -158,16 +187,6 @@ textarea {
   scrollbar-width: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 table {
   font-variant-numeric: tabular-nums;
 }
@@ -178,11 +197,61 @@ table {
 }
 
 /* Thin, quiet scrollbars inside panels and the navigation rail. */
-.thin-scroll {
+.thin-scroll,
+.rail-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--c-line-strong)) transparent;
 }
-.rail-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+
+/* A page settles in with a short fade, so navigation feels continuous, not like a reload. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-in {
+  animation: page-in 0.22s ease-out both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sheet-in {
+  animation: sheet-in 0.2s ease-out both;
+}
+
+/* Loading placeholders shimmer instead of showing empty or zero. */
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgb(var(--c-raised)) 25%, rgb(var(--c-line)) 50%, rgb(var(--c-raised)) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -5,11 +5,13 @@ import { call, downloadFile, messageOf, qs, seg } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
 import { count, dateTime, duration, money, percent, shortDate } from '../../lib/format';
 import type { AttentionJob, Comparison, KioskBreakdownRow, PriceList, Range, SeriesPoint, SessionRow, Summary } from '../../lib/types';
-import { BarSeries, DataTable, PageHeader, useToast } from '../ui/data';
+import { BarSeries, DataTable, PageHeader, Pagination, useToast } from '../ui/data';
 import { ConfirmDialog, Modal } from '../ui/dialogs';
 import { Button, Field, Input, KV, Notice, Panel, Pill, Select, Stat } from '../ui/primitives';
 import { Id, RawRecord, StatusPill } from './common';
 import { RevenueByPrinter } from './revenue';
+import { ScopeFilters, useScope } from '../ui/scope';
+import { PhysicalOutcomeDialog } from './outcome';
 
 // ---------------------------------------------------------------------------
 // Shared period picker
@@ -46,7 +48,7 @@ interface SessionsResponse {
   sessions: SessionRow[];
 }
 
-const PAGE = 50;
+const DEFAULT_PAGE = 25;
 
 export function SessionsView({
   orgId,
@@ -67,26 +69,26 @@ export function SessionsView({
   const [to, setTo] = useState('');
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE);
   const [open, setOpen] = useState<SessionRow | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [scope, setScope] = useScope();
 
   const rangeValid = (!from && !to) || Boolean(from && to);
 
   const filters = {
-    organizationId: orgId,
-    kioskId,
-    printerId,
+    organizationId: orgId ?? (scope.orgId || undefined),
+    kioskId: kioskId ?? (scope.kioskId || undefined),
+    printerId: printerId ?? (scope.printerId || undefined),
     period,
     from: rangeValid ? from : undefined,
     to: rangeValid ? to : undefined,
     status: status || undefined,
   };
-  const path = `reports/sessions${qs({ ...filters, limit: PAGE, offset })}`;
+  const path = `reports/sessions${qs({ ...filters, limit: pageSize, offset })}`;
   const data = useResource<SessionsResponse>(rangeValid ? path : null);
 
   const total = data.data?.total ?? 0;
-  const first = total === 0 ? 0 : offset + 1;
-  const last = Math.min(offset + PAGE, total);
 
   return (
     <>
@@ -128,6 +130,17 @@ export function SessionsView({
       />
 
       <Panel>
+        {!kioskId && !printerId && (
+          <ScopeFilters
+            scope={scope}
+            lockedOrgId={orgId}
+            show={['partner', 'qr', 'printer']}
+            onChange={(n) => {
+              setScope(n);
+              setOffset(0);
+            }}
+          />
+        )}
         <div className="mb-4 grid gap-3 md:grid-cols-5">
           <Field label="Period">
             <PeriodPicker period={period} onPeriod={(p) => { setPeriod(p); setOffset(0); }} />
@@ -176,19 +189,18 @@ export function SessionsView({
           ]}
         />
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-mute">
-          <span>
-            {first}–{last} of {count(total)}
-          </span>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              Previous
-            </Button>
-            <Button size="sm" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          offset={offset}
+          total={total}
+          pageSize={pageSize}
+          onOffset={setOffset}
+          onPageSize={(n) => {
+            setPageSize(n);
+            setOffset(0);
+          }}
+          loading={data.loading}
+          noun="jobs"
+        />
       </Panel>
 
       <Modal open={open !== null} onClose={() => setOpen(null)} title={`Job ${open?.jobId ?? ''}`} wide>
@@ -308,7 +320,7 @@ export function MoneyView({ orgId }: { orgId: string }) {
 
         <Panel title="By QR point" hint="Which QR point earns, for this period">
           <DataTable
-            caption="Revenue by QR point"
+            caption="Revenue by QR point" paginate
             rows={kiosks.data?.kiosks ?? []}
             rowKey={(k) => k.kioskId}
             empty="No QR points yet"
@@ -379,7 +391,7 @@ export function PricingView({ orgId }: { orgId?: string }) {
       <Panel title={org ? org.name : 'Rates by partner'} hint="The rate in force for each partner's customers. A partner that has not set one pays the MPRNT default.">
         {lists.error && <Notice tone="bad">{lists.error}</Notice>}
         <DataTable
-          caption="Partner rates"
+          caption="Partner rates" paginate
           rows={partners}
           rowKey={(o) => o.id}
           empty="No partners yet"
@@ -531,17 +543,23 @@ export function AttentionView({ orgId }: { orgId?: string }) {
   const ctx = useConsole();
   const toast = useToast();
   const [refunding, setRefunding] = useState<AttentionJob | null>(null);
-  const jobs = useResource<{ count: number; jobs: AttentionJob[] }>(`attention${qs({ organizationId: orgId })}`);
+  const [checking, setChecking] = useState<AttentionJob | null>(null);
+  const [scope, setScope] = useScope();
+  const jobs = useResource<{ count: number; jobs: AttentionJob[] }>(`attention${qs({ organizationId: orgId ?? (scope.orgId || undefined) })}`);
+  const kioskCode = scope.kioskId ? ctx.kiosks.find((k) => k.id === scope.kioskId)?.kioskId : undefined;
+  const shownJobs = (jobs.data?.jobs ?? []).filter((j) => !kioskCode || j.kiosk.code === kioskCode);
   const org = orgId ? ctx.organizations.find((o) => o.id === orgId) : null;
 
   const partnerOf = (code: string) => ctx.kiosks.find((k) => k.kioskId === code)?.organizationName ?? '—';
+  // Shop-account jobs are refunded by their shop, so only MPRNT's own count as due here.
+  const due = (jobs.data?.jobs ?? []).filter((j) => j.refundCandidate && j.refundBy !== 'shop').length;
 
   return (
     <>
       <PageHeader
         crumbs={org ? [{ label: 'Partners', href: '/partners' }, { label: org.name, href: `/partners/${org.id}` }] : undefined}
-        title="Attention"
-        meta={<span>Paid jobs that have not printed. A refund is the only way to settle one that will not.</span>}
+        title="Unprinted jobs"
+        meta={<span>Paid jobs that have not printed. Check what really came out, then print it again or refund it.</span>}
         actions={
           <Button size="sm" onClick={jobs.reload}>
             Refresh
@@ -549,41 +567,81 @@ export function AttentionView({ orgId }: { orgId?: string }) {
         }
       />
 
-      <Panel
-        title={`${count(jobs.data?.count ?? 0)} waiting`}
-        hint="Oldest first. A paid job still unprinted after the threshold is marked as a refund candidate."
-      >
-        {jobs.error && <div className="mb-3"><Notice tone="bad">{jobs.error}</Notice></div>}
-        <DataTable
-          caption="Paid jobs that have not printed"
-          rows={jobs.data?.jobs ?? []}
-          rowKey={(j) => j.jobId}
-          empty={jobs.loading ? 'Loading…' : 'Nothing waiting. Every paid job has printed.'}
-          columns={[
-            { key: 'job', header: 'Job', cell: (j) => <Id value={j.jobId} /> },
-            { key: 'partner', header: 'Partner', cell: (j) => (orgId ? org?.name : partnerOf(j.kiosk.code)) },
-            { key: 'kiosk', header: 'QR point', mono: true, cell: (j) => j.kiosk.code },
-            { key: 'amount', header: 'Amount', align: 'right', cell: (j) => money(j.amount) },
-            { key: 'age', header: 'Waiting', cell: (j) => duration(j.ageSeconds) },
-            {
-              key: 'refund',
-              header: 'Refund',
-              cell: (j) =>
-                j.refundCandidate ? (
-                  <Button size="sm" variant="danger" onClick={() => setRefunding(j)}>
-                    Refund
-                  </Button>
-                ) : (
-                  <Pill tone="muted">Not yet due</Pill>
+      <div className="mb-4 grid grid-cols-2 gap-3 md:max-w-xl">
+        <Stat label="Waiting" value={count(jobs.data?.count ?? 0)} sub="Paid, not printed" tone={(jobs.data?.count ?? 0) > 0 ? 'bad' : 'ok'} />
+        <Stat label="Refund due" value={count(due)} sub="Past the threshold" tone={due > 0 ? 'warn' : undefined} />
+      </div>
+
+      {!orgId && <ScopeFilters scope={scope} onChange={setScope} show={['partner', 'qr']} />}
+
+      <Panel title="Paid jobs that have not printed" hint="Oldest first. A paid job still unprinted after the threshold is marked as a refund candidate." flush>
+        {jobs.error && (
+          <div className="px-4 pb-3 md:px-6">
+            <Notice tone="bad">{jobs.error}</Notice>
+          </div>
+        )}
+        <div className="px-3 pb-4 md:px-5">
+          <DataTable
+            caption="Paid jobs that have not printed"
+            rows={shownJobs}
+            rowKey={(j) => j.jobId}
+            empty="Nothing waiting. Every paid job has printed."
+            loading={jobs.loading && !jobs.data}
+            paginate
+            columns={[
+              { key: 'job', header: 'Job', cell: (j) => <Id value={j.jobId} /> },
+              { key: 'partner', header: 'Partner', cell: (j) => (orgId ? org?.name : partnerOf(j.kiosk.code)) },
+              { key: 'kiosk', header: 'QR point', mono: true, cell: (j) => j.kiosk.code },
+              { key: 'amount', header: 'Amount', align: 'right', cell: (j) => money(j.amount) },
+              { key: 'age', header: 'Waiting', cell: (j) => duration(j.ageSeconds) },
+              {
+                key: 'status',
+                header: 'Status',
+                cell: (j) => (
+                  <span className="flex flex-col items-start gap-1">
+                    <StatusPill status={j.status} />
+                    {(j.errorCode || j.errorMessage) && <span className="max-w-[260px] truncate text-[12px] text-mute">{`${j.errorCode ?? ''} ${j.errorMessage ?? ''}`.trim()}</span>}
+                  </span>
                 ),
-            },
-            { key: 'status', header: 'Job status', cell: (j) => <StatusPill status={j.status} /> },
-            { key: 'queue', header: 'Queue', cell: (j) => (j.queueStatus ? <StatusPill status={j.queueStatus} /> : '—') },
-            { key: 'retries', header: 'Retries', align: 'right', cell: (j) => count(j.retryCount) },
-            { key: 'error', header: 'Error', cell: (j) => (j.errorCode || j.errorMessage ? `${j.errorCode ?? ''} ${j.errorMessage ?? ''}`.trim() : '—') },
-          ]}
-        />
+              },
+              { key: 'retries', header: 'Retries', align: 'right', hideMobile: true, cell: (j) => count(j.retryCount) },
+              {
+                key: 'act',
+                header: 'Action',
+                cell: (j) => (
+                  <span className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => setChecking(j)}>
+                      Check printing
+                    </Button>
+                    {j.refundBy === 'shop' ? (
+                      <Pill tone={j.refundCandidate ? 'warn' : 'muted'}>
+                        {j.refundCandidate ? 'Shop to refund' : 'Shop’s account'}
+                      </Pill>
+                    ) : j.refundCandidate ? (
+                      <Button size="sm" variant="danger" onClick={() => setRefunding(j)}>
+                        Refund
+                      </Button>
+                    ) : (
+                      <Pill tone="muted">Not yet due</Pill>
+                    )}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
       </Panel>
+
+      {checking && (
+        <PhysicalOutcomeDialog
+          jobId={checking.jobId}
+          onClose={() => setChecking(null)}
+          onDone={() => {
+            toast('Physical outcome recorded');
+            jobs.reload();
+          }}
+        />
+      )}
 
       {refunding && (
         <RefundDialog

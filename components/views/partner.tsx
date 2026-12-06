@@ -28,7 +28,7 @@ const SECTIONS = [
   { key: 'money', label: 'Money', path: '/money' },
   { key: 'sessions', label: 'Sessions', path: '/sessions' },
   { key: 'pricing', label: 'Pricing', path: '/pricing' },
-  { key: 'attention', label: 'Attention', path: '/attention' },
+  { key: 'attention', label: 'Unprinted jobs', path: '/attention' },
   { key: 'audit', label: 'Audit', path: '/audit' },
 ];
 
@@ -63,12 +63,6 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
   const owner = staff
     .filter((u) => u.role === 'owner')
     .sort((a, b) => (b.lastLoginAt ?? '').localeCompare(a.lastLoginAt ?? ''))[0];
-  const initials = org.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('');
 
   const counts: Record<string, number | null> = {
     staff: staff.length,
@@ -78,45 +72,42 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-3 text-[12.5px] text-mute">
-        <Link href="/partners" className="font-medium hover:text-brand-text">
-          Partners
-        </Link>
-        <span aria-hidden className="mx-1.5 text-line-strong">›</span>
-        <span className="text-ink/80">{org.name}</span>
-      </nav>
+      <header className="mb-8">
+        <nav aria-label="Breadcrumb" className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute">
+          <Link href="/partners" className="transition hover:text-brand-text">
+            Partners
+          </Link>
+          <span aria-hidden className="mx-1.5">/</span>
+          <span className="text-ink/80">{org.name}</span>
+        </nav>
 
-      <section className="mb-5 overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex flex-wrap items-start gap-4 p-4 md:p-5">
-          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand text-[17px] font-bold text-brand-ink">
-            {initials || '·'}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-[21px] font-semibold leading-tight tracking-tight text-ink md:text-[24px]">{org.name}</h1>
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0">
+            <h1 className="break-words text-[40px] font-medium leading-[1.02] text-ink md:text-[60px]">{org.name}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <OrgPill org={org} />
               <Pill tone="amber">Model 1 · Printer integration</Pill>
             </div>
-            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-mute">
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-mute">
               <span className="font-mono">{org.slug}</span>
               <span className="font-mono" title={org.id}>
-                {org.id.slice(0, 8)}…
+                № {org.id.slice(0, 8)}
               </span>
               <span>Joined {shortDate(org.createdAt, org.timezone)}</span>
-              <span>{org.contactEmail ?? 'No contact email'}</span>
+              <span className="break-all">{org.contactEmail ?? 'No contact email'}</span>
             </p>
           </div>
           <Link
             href={`${base}`}
-            className="flex shrink-0 items-center gap-3 rounded-lg border border-line px-3 py-2 transition hover:border-line-strong"
+            className="flex shrink-0 items-center justify-between gap-3 border border-ink/40 px-3.5 py-2.5 transition hover:border-ink hover:bg-brand-soft/50 md:justify-start"
             title={readiness.missing.length ? `Missing: ${readiness.missing.map((m) => m.label).join(', ')}` : 'Everything in place'}
           >
-            <Eyebrow>Readiness</Eyebrow>
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-mute">Setup</span>
             <ReadinessMeter readiness={readiness} />
           </Link>
         </div>
 
-        <dl className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-3 xl:grid-cols-6 [&>div]:bg-surface [&>div]:px-4 [&>div]:py-3 md:[&>div]:px-5">
+        <dl className="mt-6 grid grid-cols-2 border-y-[2px] border-ink/80 sm:grid-cols-3 xl:grid-cols-6 [&>div]:border-b [&>div]:border-line [&>div]:px-3 [&>div]:py-3.5 xl:[&>div]:border-b-0 xl:[&>div:not(:last-child)]:border-r xl:[&>div]:px-4 [&>div:first-child]:pl-0">
           <Fact label="QR points" value={`${kiosks.filter((k) => k.status === 'active').length} / ${kiosks.length}`} sub="active / total" />
           <Fact label="Printers online" value={`${online} / ${printers.length}`} sub="online / enrolled" tone={printers.length > 0 && online === 0 ? 'bad' : undefined} />
           <Fact label="Staff" value={count(staff.length)} sub={`${staff.filter((u) => u.role === 'owner').length} owner`} />
@@ -140,10 +131,10 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
           />
         </dl>
 
-        <div className="border-t border-line px-2 md:px-3">
+        <div className="mt-1">
           <Tabs items={SECTIONS.map((s) => ({ href: base + s.path, label: s.label, active: s === active, count: counts[s.key] ?? undefined }))} />
         </div>
-      </section>
+      </header>
       {children}
     </>
   );
@@ -152,9 +143,9 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
 function Fact({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'bad' | 'warn' }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-mute">{label}</dt>
-      <dd className={cx('tnum mt-1 text-[16px] font-semibold leading-snug', tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</dd>
-      {sub && <dd className="mt-0.5 text-[11.5px] leading-snug text-mute">{sub}</dd>}
+      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-mute">{label}</dt>
+      <dd className={cx('serif tnum mt-1 truncate text-[22px] font-medium leading-snug', tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</dd>
+      {sub && <dd className="mt-0.5 truncate text-[12.5px] leading-snug text-mute">{sub}</dd>}
     </div>
   );
 }
@@ -222,9 +213,6 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
             Reactivate partner
           </Button>
         )}
-        <Button variant="danger" onClick={() => setDeleting(true)}>
-          Delete partner
-        </Button>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -258,6 +246,7 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <ShopkeeperPanel record={record} onChanged={refresh} />
+        <PaymentAccountPanel record={record} onChanged={refresh} />
         <RatesPanel orgId={orgId} timezone={record.timezone} />
       </div>
 
@@ -268,7 +257,7 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
             aria-label="Period"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="rounded-2xl border border-line bg-bg px-2.5 py-1.5 text-sm text-ink focus:border-brand-text focus:outline-none"
+            className="rounded-[6px] border border-line bg-bg px-2.5 py-1.5 text-sm text-ink focus:border-brand-text focus:outline-none"
           >
             {PERIOD_OPTIONS.map((p) => (
               <option key={p.value} value={p.value}>
@@ -331,6 +320,15 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
       </div>
 
       <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-bad/25 bg-bad/5 p-4 md:p-5">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-ink">Delete this partner</h2>
+            <p className="mt-0.5 max-w-xl text-[13px] text-mute">Removes the partner from the console. You will be asked to type its name first. Suspend it instead if you may need it again.</p>
+          </div>
+          <Button variant="danger" onClick={() => setDeleting(true)}>
+            Delete partner
+          </Button>
+        </div>
         <RawRecord value={{ organization: record, summary: summary.data ?? null }} />
       </div>
 
@@ -632,6 +630,152 @@ function EditShopkeeperDialog({ record, onClose, onSaved }: { record: Organizati
           </div>
           <Field label="UPI ID" hint="For example sharma@hdfc">
             <Input value={upi} onChange={(e) => setUpi(e.target.value)} maxLength={256} className="font-mono" />
+          </Field>
+        </fieldset>
+
+        {error && <Notice tone="bad">{error}</Notice>}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Payment account: whose Razorpay account takes the shop's money. Set when the
+// partner is created; changed here later. The shop's own keys are entered here
+// too, when the shop is on its own account.
+// ---------------------------------------------------------------------------
+
+function PaymentAccountPanel({ record, onChanged }: { record: Organization; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const onOwn = record.paymentMode === 'shop';
+
+  return (
+    <Panel
+      title="Payment account"
+      hint="Whose Razorpay account takes this shop’s payments. The account that takes the money is the one that refunds it."
+      actions={
+        <Button size="sm" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+      }
+    >
+      <KV
+        columns={2}
+        items={[
+          { label: 'Takes the payments', value: onOwn ? 'The shop’s own account' : 'MPRNT’s account' },
+          { label: 'Refunds', value: onOwn ? 'The shop, from its dashboard' : 'MPRNT, from the admin' },
+          { label: 'On MPRNT’s account until', value: record.paymentModeUntil ?? 'No date noted', mono: !!record.paymentModeUntil },
+          {
+            label: 'Shop’s Razorpay key',
+            value: record.razorpayKeyId ? `${record.razorpayKeyId} (connected)` : 'Not connected',
+            mono: true,
+            wide: true,
+          },
+        ]}
+      />
+      {onOwn && !record.razorpayKeyId && (
+        <div className="mt-4">
+          <Notice tone="bad">Payments cannot start until the shop’s Razorpay key is connected.</Notice>
+        </div>
+      )}
+
+      {editing && (
+        <EditPaymentAccountDialog
+          record={record}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            onChanged();
+          }}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function EditPaymentAccountDialog({ record, onClose, onSaved }: { record: Organization; onClose: () => void; onSaved: () => void }) {
+  const [mode, setMode] = useState<'platform' | 'shop'>(record.paymentMode);
+  const [until, setUntil] = useState(record.paymentModeUntil ?? '');
+  const [keyId, setKeyId] = useState('');
+  const [keySecret, setKeySecret] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const trimmedKey = keyId.trim();
+    if (keyId.trim() || keySecret) {
+      if (!/^rzp_(test|live)_[A-Za-z0-9]{8,64}$/.test(trimmedKey)) return setError('A Razorpay key ID starts with rzp_test_ or rzp_live_.');
+      if (keySecret.length < 8) return setError('The key secret is at least 8 characters.');
+    }
+    if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return setError('Use a date, for example 2027-01-31.');
+
+    const change: Record<string, unknown> = {};
+    if (mode !== record.paymentMode) change.paymentMode = mode;
+    if ((until || null) !== (record.paymentModeUntil || null)) change.paymentModeUntil = until || null;
+
+    if (Object.keys(change).length === 0 && !trimmedKey && !keySecret) {
+      onClose();
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      if (Object.keys(change).length > 0) await call('PATCH', `organizations/${seg(record.id)}`, change);
+      if (trimmedKey && keySecret) {
+        await call('PUT', `organizations/${seg(record.id)}/razorpay-keys`, { keyId: trimmedKey, keySecret });
+      }
+      onSaved();
+    } catch (err) {
+      setError(messageOf(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Edit payment account">
+      <form className="space-y-5" onSubmit={save}>
+        <fieldset className="space-y-3">
+          <legend className="mb-1 text-sm font-medium text-ink">Takes the payments</legend>
+          {(
+            [
+              { value: 'platform', label: 'MPRNT’s Razorpay account', hint: 'MPRNT refunds.' },
+              { value: 'shop', label: 'The shop’s own Razorpay account', hint: 'The shop refunds from its dashboard.' },
+            ] as const
+          ).map((option) => (
+            <label key={option.value} className={cx('flex cursor-pointer gap-3 rounded-[6px] border p-3', mode === option.value ? 'border-brand-text bg-brand-soft/40' : 'border-line')}>
+              <input type="radio" name="paymentMode" value={option.value} checked={mode === option.value} onChange={() => setMode(option.value)} className="mt-1" />
+              <span>
+                <span className="block text-sm font-medium text-ink">{option.label}</span>
+                <span className="block text-xs text-mute">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <Field label="On MPRNT’s account until (optional)" hint="A note for the team. Nothing changes on this date by itself.">
+          <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+        </Field>
+
+        <fieldset className="space-y-4">
+          <legend className="mb-1 text-sm font-medium text-ink">Shop’s Razorpay keys</legend>
+          <p className="text-xs text-mute">
+            Leave both blank to keep the connected key{record.razorpayKeyId ? ` (${record.razorpayKeyId})` : ''}. The secret is stored encrypted and is never shown again.
+          </p>
+          <Field label="Key ID" hint="Starts with rzp_test_ or rzp_live_">
+            <Input value={keyId} onChange={(e) => setKeyId(e.target.value)} maxLength={80} className="font-mono" autoComplete="off" />
+          </Field>
+          <Field label="Key secret">
+            <Input type="password" value={keySecret} onChange={(e) => setKeySecret(e.target.value)} maxLength={128} className="font-mono" autoComplete="new-password" />
           </Field>
         </fieldset>
 

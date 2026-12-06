@@ -89,7 +89,7 @@ export function RevenueByPrinter({ orgId, period, timezone }: { orgId: string; p
       hint="Every paid job in this period, credited to the printer that took it. A paid job no printer has taken is shown on its own row."
     >
       <DataTable
-        caption="Revenue by printer"
+        caption="Revenue by printer" paginate
         rows={rows}
         rowKey={(r) => r.key}
         empty="No paid jobs in this period"
@@ -117,7 +117,7 @@ export function RevenueByPrinter({ orgId, period, timezone }: { orgId: string; p
         ]}
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-raised px-4 py-3 text-sm">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[6px] bg-raised px-4 py-3 text-sm">
         <span className="text-mute">Partner total for this period</span>
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink">{money(split.revenue)}</span>
@@ -130,7 +130,7 @@ export function RevenueByPrinter({ orgId, period, timezone }: { orgId: string; p
           {count(split.unattributed.paidJobs)} paid job{split.unattributed.paidJobs === 1 ? '' : 's'} ({money(split.unattributed.revenue)}) {split.unattributed.paidJobs === 1 ? 'has' : 'have'} no printer.
           Each one is either still waiting in the print queue, because no printer has claimed it, or never reached a printer. They are still revenue to the partner, and they are listed on{' '}
           <Link href={`/partners/${seg(orgId)}/attention`} className="font-medium text-brand-text underline-offset-4 hover:underline">
-            Attention
+            Unprinted jobs
           </Link>{' '}
           until they are printed or refunded.
         </p>

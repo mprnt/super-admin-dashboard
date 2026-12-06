@@ -67,7 +67,7 @@ export function Palette({ open, onClose, index, onPick }: { open: boolean; onClo
           placeholder="A partner, QR point code, printer ID or email"
           autoComplete="off"
           spellCheck={false}
-          className="h-11 w-full rounded-lg border border-line-strong bg-bg px-4 text-ink placeholder:text-mute/80 focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/20"
+          className="h-11 w-full rounded-[5px] border border-line-strong bg-bg px-4 text-ink placeholder:text-mute/80 focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/20"
         />
 
         <ul id={listId} role="listbox" aria-label="Results" className="thin-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto">
@@ -83,7 +83,7 @@ export function Palette({ open, onClose, index, onPick }: { open: boolean; onClo
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(node)}
                 className={cx(
-                  'relative flex min-h-[46px] cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-[14px]',
+                  'relative flex min-h-[46px] cursor-pointer items-center gap-3 rounded-[5px] px-3 py-1.5 text-[14px]',
                   on ? 'bg-brand-soft text-ink' : 'text-ink hover:bg-raised'
                 )}
               >

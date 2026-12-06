@@ -99,7 +99,7 @@ export function PartnersView() {
 
         <div className="p-3 md:p-4">
           <DataTable
-            caption="Partners"
+            caption="Partners" paginate
             rows={rows}
             rowKey={(o) => o.id}
             empty={q || status || show !== 'all' ? 'No partner matches these filters' : 'No partners yet'}
@@ -251,7 +251,7 @@ export function ReportsView() {
 
       <Panel title="Partners" hint="Ranked by revenue in the period. Change is against the previous period of the same length.">
         <DataTable
-          caption="Partner comparison for the period"
+          caption="Partner comparison for the period" paginate
           rows={data?.organizations ?? []}
           rowKey={(r) => r.organization.id}
           empty={report.loading ? 'Loading…' : 'No partners yet'}

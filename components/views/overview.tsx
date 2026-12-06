@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useConsole, useResource } from '../../lib/client/console';
 import { qs } from '../../lib/client/api';
-import { ago, count, dateTime, money, percent, shortDate, actionLabel } from '../../lib/format';
+import { ago, count, dateTime, money, shortDate, actionLabel } from '../../lib/format';
 import { partnerReadiness, type CheckKey } from '../../lib/readiness.ts';
 import type { AttentionJob, AuditEntry, DraftSummary, Lead, OrgComparison, QueueStatus, SeriesPoint } from '../../lib/types';
 import { DataTable, PageHeader } from '../ui/data';
-import { Button, LinkButton, Notice, Panel, Pill, Segmented, Stat, StatusDot, cx } from '../ui/primitives';
-import { ReadinessMeter, TrendBars } from '../ui/insight';
+import { Button, Delta, LinkButton, Notice, Panel, Pill, Segmented, Skeleton, cx } from '../ui/primitives';
+import { Gauge, ReadinessMeter, RevenueChart } from '../ui/insight';
 import { Icons } from '../ui/icons';
 import { StatusPill, Id } from './common';
 
@@ -101,321 +101,326 @@ export function OverviewView() {
     drafts.reload();
   }
 
+  const attentionCount = attention.data?.count ?? null;
+  const queueFailed = queue.data?.queue.failed ?? 0;
+  const offline = printers.length - onlineNow;
+  const notReadyCount = orgs.length - fullyReady;
+
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Printers worth a glance: offline, silent, revoked, or running low on paper or ink.
+  const board = ctx.printers
+    .filter((p) => !p.enrollment.revokedAt && p.status !== 'revoked')
+    .map((p) => {
+      const down = p.silent || (p.status !== 'online' && p.status !== 'busy');
+      const low = (p.paperLevel !== null && p.paperLevel < 20) || (p.inkLevelBlack !== null && p.inkLevelBlack < 20);
+      return { p, down, low, rank: down ? 0 : low ? 1 : 2 };
+    })
+    .sort((a, b) => a.rank - b.rank || a.p.station.label.localeCompare(b.p.station.label))
+    .slice(0, 8);
+
   return (
     <>
-      <PageHeader
-        title="Platform overview"
-        meta={
-          <span>
-            {count(orgs.length)} Model 1 partners · {count(ctx.kiosks.length)} QR points · {count(printers.length)} printers
-          </span>
-        }
-        actions={
-          <>
+      {/* The briefing: what the day looks like, in a sentence, each part a door. */}
+      <section className="mb-10 border-b-[3px] border-double border-ink/80 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-mute">{today}</p>
+          <div className="flex max-w-full items-center gap-2">
             <Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} />
-            <Button size="sm" onClick={refreshAll}>
+            <Button size="sm" onClick={refreshAll} className="hidden sm:inline-flex">
               <Icons.refresh className="h-4 w-4" />
               Refresh
             </Button>
-          </>
-        }
-      />
+          </div>
+        </div>
+        <h1 className="mt-5 max-w-[28ch] text-[34px] font-normal leading-[1.12] text-ink md:max-w-[34ch] md:text-[52px]">
+          {attentionCount === null ? (
+            <span className="text-mute">Loading…</span>
+          ) : attentionCount > 0 ? (
+            <>
+              <Link href="/attention" className="font-semibold text-bad underline decoration-2 underline-offset-[6px]">
+                {count(attentionCount)} paid {attentionCount === 1 ? 'job has' : 'jobs have'} not printed.
+              </Link>{' '}
+            </>
+          ) : (
+            <>Every paid job has printed. </>
+          )}
+          {offline > 0 ? (
+            <>
+              <Link href="/printers" className="underline decoration-warn decoration-2 underline-offset-[6px]">
+                {count(offline)} of {count(printers.length)} printers
+              </Link>{' '}
+              {offline === 1 ? 'is' : 'are'} offline.{' '}
+            </>
+          ) : (
+            <>All {count(printers.length)} printers are reporting in. </>
+          )}
+          {notReadyCount > 0 ? (
+            <>
+              <Link href="/partners" className="underline decoration-line-strong decoration-2 underline-offset-[6px]">
+                {count(notReadyCount)} {notReadyCount === 1 ? 'partner' : 'partners'}
+              </Link>{' '}
+              can’t take payments yet.
+            </>
+          ) : (
+            <>Every partner is ready.</>
+          )}
+        </h1>
+        <p className="mt-4 text-[14px] text-mute">
+          {count(orgs.length)} partners · {count(active)} active{suspended > 0 ? ` · ${count(suspended)} suspended` : ''} · {count(ctx.kiosks.length)} QR points · print queue{' '}
+          {queue.data ? `${count(queue.data.queue.queued + queue.data.queue.assigned + queue.data.queue.printing)} waiting, ${count(queueFailed)} failed in 24 h` : '…'}
+        </p>
+      </section>
 
-      {/* The headline: money in, and how it moved across the period. */}
-      <section className="overflow-hidden rounded-xl bg-side text-side-ink">
-        <div className="grid gap-6 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:p-6">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-side-mute">Revenue · {PERIOD_WORDS[period]}</p>
-            <p className="tnum mt-2 text-[34px] font-semibold leading-none tracking-tight md:text-[40px]">{money(totals?.current.revenue)}</p>
-            <p className="mt-2.5 flex flex-wrap items-center gap-2 text-[12.5px] text-side-mute">
-              {totals ? (
-                <>
-                  <span
-                    className={cx(
-                      'rounded-md px-1.5 py-0.5 text-[11.5px] font-bold',
-                      (totals.change.revenuePct ?? 0) >= 0 ? 'bg-accent/20 text-accent' : 'bg-bad/25 text-[rgb(255,190,180)]'
-                    )}
-                  >
-                    {percent(totals.change.revenuePct)}
-                  </span>
-                  vs the previous period
-                </>
-              ) : (
-                'Loading…'
-              )}
-            </p>
-            <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
-              <HeroFigure label="Paid jobs" value={count(totals?.current.paidJobs)} />
-              <HeroFigure label="Printed" value={count(totals?.current.completedJobs)} />
-              <HeroFigure label="Fulfilment" value={fulfilment === null ? '—' : `${fulfilment}%`} />
-            </dl>
-          </div>
-          <div className="min-h-[150px] min-w-0">
-            {series.error ? (
-              <p className="text-[12.5px] text-side-mute">{series.error}</p>
-            ) : (
-              <TrendBars
-                points={(series.data?.series ?? []).map((p) => ({ label: shortDate(p.date), value: p.revenue }))}
-                format={(v) => money(v)}
-              />
-            )}
-          </div>
+      {/* The takings. */}
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-14">
+        <div className="min-w-0">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-mute">Revenue · {PERIOD_WORDS[period]}</p>
+          <p className="serif tnum mt-2 text-[56px] font-medium leading-none tracking-tight md:text-[68px]">{money(totals?.current.revenue)}</p>
+          <div className="mt-3">{totals ? <Delta value={totals.change.revenuePct} /> : <Skeleton className="h-5 w-48" />}</div>
+          <dl className="mt-7 grid grid-cols-3 gap-4 border-t-[1.5px] border-ink/70 pt-4">
+            <HeroFigure label="Paid jobs" value={count(totals?.current.paidJobs)} />
+            <HeroFigure label="Printed" value={count(totals?.current.completedJobs)} />
+            <HeroFigure label="Fulfilment" value={fulfilment === null ? '—' : `${fulfilment}%`} />
+          </dl>
+        </div>
+        <div className="min-w-0">
+          {series.error ? (
+            <p className="text-[13px] text-mute">{series.error}</p>
+          ) : series.loading && !series.data ? (
+            <Skeleton className="h-[240px] w-full" />
+          ) : (
+            <RevenueChart points={(series.data?.series ?? []).map((p) => ({ label: shortDate(p.date), value: p.revenue }))} format={(v) => money(v)} />
+          )}
         </div>
       </section>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Partners" value={count(orgs.length)} sub={`${count(active)} active · ${count(suspended)} suspended`} tone={suspended ? 'warn' : undefined} />
-        <Stat
-          label="Fully ready"
-          value={`${count(fullyReady)} / ${count(orgs.length)}`}
-          sub={`${count(orgs.length - fullyReady)} missing something`}
-          tone={fullyReady < orgs.length ? 'warn' : 'ok'}
-        />
-        <Stat label="QR points" value={count(ctx.kiosks.length)} sub={`${count(ctx.kiosks.filter((k) => k.status === 'active').length)} active`} />
-        <Stat
-          label="Printers online"
-          value={`${count(onlineNow)} / ${count(printers.length)}`}
-          sub={`${count(printers.length - onlineNow)} offline or silent`}
-          tone={printers.length - onlineNow > 0 ? 'warn' : undefined}
-        />
-        <Stat
-          label="Needs attention"
-          value={count(attention.data?.count)}
-          sub="Paid but not printed"
-          tone={attention.data && attention.data.count > 0 ? 'bad' : undefined}
-        />
-        <Stat
-          label="Print queue · 24h"
-          value={count(queue.data?.queue.queued ?? null)}
-          sub={queue.data ? `${count(queue.data.queue.printing)} printing · ${count(queue.data.queue.failed)} failed` : 'Loading…'}
-          tone={queue.data && queue.data.queue.failed > 0 ? 'warn' : undefined}
-        />
-      </div>
+      {/* Tickets: each paid job that has not printed is a slip with a perforated edge. */}
+      <section className="mt-14">
+        <SectionHead title="Paid but not printed" hint="The customer paid and nothing came out. Each one may need a refund. Oldest first." href="/attention" cta="See all" />
+        {attention.error && <Notice tone="bad">{attention.error}</Notice>}
+        {attention.loading && !attention.data && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-[132px]" />
+            <Skeleton className="h-[132px]" />
+            <Skeleton className="h-[132px]" />
+          </div>
+        )}
+        {attention.data && attention.data.jobs.length === 0 && <Notice tone="ok">Nothing waiting. Every paid job has printed.</Notice>}
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(attention.data?.jobs ?? []).slice(0, 6).map((j) => (
+            <li key={j.jobId}>
+              <Link
+                href="/attention"
+                className="group block border border-ink/45 bg-surface transition hover:-translate-y-0.5 hover:border-ink hover:shadow-pop"
+              >
+                <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-3.5">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[12px] text-mute">№ {j.jobId.slice(0, 8)}</p>
+                    <p className="mt-1 truncate text-[14px] font-semibold text-ink">{j.kiosk.code}</p>
+                  </div>
+                  <p className="serif tnum text-[28px] font-medium leading-none text-ink">{money(j.amount)}</p>
+                </div>
+                <div className="perf flex items-center justify-between gap-2 px-4 py-2.5">
+                  <span className="font-mono text-[12px] text-mute">waiting {ago(j.ageSeconds)}</span>
+                  <Pill tone={j.refundCandidate ? 'bad' : 'muted'}>{j.refundBy === 'shop' ? (j.refundCandidate ? 'Shop to refund' : 'Shop’s account') : j.refundCandidate ? 'Refund due' : 'Not yet due'}</Pill>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {attention.data && attention.data.count > 6 && <p className="mt-3 text-[13px] text-mute">{count(attention.data.count - 6)} more on the Unprinted jobs page.</p>}
+      </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Panel
-          title="Partner readiness"
-          hint="What each partner still lacks to take paid jobs and be paid. Least ready first."
-          actions={<LinkButton href="/partners" size="sm">All partners</LinkButton>}
-          flush
-        >
-          {gaps.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 border-b border-line px-4 py-3 md:px-5">
-              {gaps.map((g) => (
-                <span key={g.key} className="inline-flex items-center gap-1.5 rounded-md bg-raised px-2 py-1 text-[12px] text-ink">
-                  <span className="tnum font-bold">{g.n}</span>
-                  <span className="text-mute">{GAP_PHRASE[g.key]}</span>
-                </span>
-              ))}
-            </div>
-          )}
-          {notReady.length === 0 ? (
-            <div className="p-4 md:p-5">
-              <Notice tone="ok">Every partner has everything it needs.</Notice>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {notReady.slice(0, 10).map(({ org, r }) => (
+      {/* The fleet board: each printer's paper and ink, the ones in trouble first. */}
+      <section className="mt-14">
+        <SectionHead title="Printers" hint="Printers with a problem (offline, or low on paper or ink) are shown first." href="/printers" cta="All printers" />
+        {board.length === 0 ? (
+          <Notice tone="info">No printers enrolled yet.</Notice>
+        ) : (
+          <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-4">
+            {board.map(({ p, down, low }) => (
+              <li key={p.printerId} className="border-t border-line first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0 xl:[&:nth-child(-n+4)]:border-t-0">
+                <Link
+                  href={p.organization ? `/partners/${p.organization.id}/printers/${encodeURIComponent(p.printerId)}` : '/printers'}
+                  className="group block py-4 transition hover:bg-brand-soft/40"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="serif truncate text-[18px] font-medium text-ink group-hover:text-brand-text">{p.station.label}</p>
+                      <p className="truncate text-[12.5px] text-mute">
+                        {p.organization?.name ?? 'Unassigned'} · {p.kiosk.code}
+                      </p>
+                    </div>
+                    <Pill tone={down ? 'bad' : low ? 'warn' : 'ok'}>{p.silent ? 'silent' : p.status}</Pill>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <Gauge label="Paper" value={p.paperLevel} />
+                    <Gauge label="Ink" value={p.inkLevelBlack} />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* The partner ledger. */}
+      <section className="mt-14">
+        <SectionHead title={`Partners by revenue · ${PERIOD_WORDS[period]}`} hint="The ten that took the most. Every partner is on the comparison page." href="/reports" cta="Compare all" />
+        {comparison.error && <Notice tone="bad">{comparison.error}</Notice>}
+        {gaps.length > 0 && (
+          <p className="mb-4 text-[13.5px] leading-relaxed text-mute">
+            Still missing something:{' '}
+            {gaps.map((g, i) => (
+              <span key={g.key}>
+                {i > 0 && ' · '}
+                <span className="tnum font-semibold text-ink">{g.n}</span> {GAP_PHRASE[g.key]}
+              </span>
+            ))}
+            .
+          </p>
+        )}
+        <DataTable
+          caption="Top partners by revenue this period"
+          rows={rows.slice(0, 10)}
+          rowKey={(r) => r.organization.id}
+          empty="No partners yet"
+          loading={comparison.loading && !comparison.data}
+          columns={[
+            { key: 'name', header: 'Partner', cell: (r) => r.organization.name },
+            {
+              key: 'activity',
+              header: 'Activity',
+              cell: (r) => (
+                <Pill tone={r.activity === 'active' ? 'ok' : r.activity === 'suspended' ? 'bad' : r.activity === 'new' ? 'amber' : 'warn'}>{r.activity}</Pill>
+              ),
+            },
+            {
+              key: 'ready',
+              header: 'Readiness',
+              cell: (r) => {
+                const rd = readinessById.get(r.organization.id);
+                return rd ? <ReadinessMeter readiness={rd} /> : '—';
+              },
+            },
+            { key: 'rev', header: 'Revenue', align: 'right', cell: (r) => <span className="font-mono">{money(r.current.revenue)}</span> },
+            { key: 'paid', header: 'Paid jobs', align: 'right', cell: (r) => <span className="font-mono">{count(r.current.paidJobs)}</span> },
+            { key: 'fleet', header: 'Printers', align: 'right', cell: (r) => <span className="font-mono">{`${r.printersOnline} / ${r.printersTotal}`}</span> },
+            {
+              key: 'last',
+              header: 'Last paid',
+              cell: (r) => (r.daysSinceLastPaid === null ? 'Never' : r.daysSinceLastPaid <= 0 ? 'Today' : `${r.daysSinceLastPaid} d ago`),
+            },
+          ]}
+          rowHref={(r) => `/partners/${r.organization.id}`}
+        />
+        {notReady.length > 0 && (
+          <div className="mt-8">
+            <h3 className="serif text-[18px] font-medium text-ink">Partners not set up yet</h3>
+            <ul className="mt-2 divide-y divide-line border-y border-line">
+              {notReady.slice(0, 5).map(({ org, r }) => (
                 <li key={org.id}>
-                  <Link href={`/partners/${org.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-brand-soft/40 md:px-5">
+                  <Link href={`/partners/${org.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-2 py-3 transition hover:bg-brand-soft/40">
                     <span className="min-w-0 flex-1 basis-40">
-                      <span className="block truncate text-[13.5px] font-semibold text-ink group-hover:text-brand-text">{org.name}</span>
-                      <span className="block truncate text-[12px] text-mute">{org.contactEmail ?? 'No contact email'}</span>
+                      <span className="block truncate text-[14.5px] font-semibold text-ink group-hover:text-brand-text">{org.name}</span>
+                      <span className="block truncate text-[12.5px] text-mute">{org.contactEmail ?? 'No contact email'}</span>
                     </span>
                     <ReadinessMeter readiness={r} />
                     <span className="flex basis-full flex-wrap gap-1 md:basis-auto md:justify-end">
-                      {r.missing.slice(0, 4).map((m) => (
+                      {r.missing.slice(0, 3).map((m) => (
                         <Pill key={m.key} tone="bad">
                           {SHORT[m.key]}
                         </Pill>
                       ))}
-                      {r.missing.length > 4 && <Pill tone="muted">+{r.missing.length - 4}</Pill>}
+                      {r.missing.length > 3 && <Pill tone="muted">+{r.missing.length - 3}</Pill>}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-          )}
-          {notReady.length > 10 && (
-            <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-mute md:px-5">
-              {count(notReady.length - 10)} more partners are missing something. They are all on the Partners page.
-            </p>
-          )}
-        </Panel>
+            {notReady.length > 5 && <p className="mt-2 text-[13px] text-mute">{count(notReady.length - 5)} more. Filter Partners by “Missing something”.</p>}
+          </div>
+        )}
+      </section>
 
-        <Panel
-          title="Onboarding in progress"
-          hint="Partners whose sign-up was started and not finished. A draft lapses after 7 days without changes."
-          actions={<LinkButton href="/partners/new" size="sm">New partner</LinkButton>}
-          flush
-        >
-          {drafts.error && (
-            <div className="p-4">
-              <Notice tone="bad">{drafts.error}</Notice>
-            </div>
-          )}
-          {drafts.data && drafts.data.drafts.length === 0 && (
-            <p className="px-4 py-6 text-center text-[13px] text-mute md:px-5">No partner is being onboarded right now.</p>
-          )}
-          <ul className="divide-y divide-line">
-            {(drafts.data?.drafts ?? []).slice(0, 8).map((d) => (
+      {/* Two feeds: sign-ups in progress, and what has happened on the platform. */}
+      <div className="mt-14 grid gap-12 xl:grid-cols-2 xl:gap-14">
+        <section>
+          <SectionHead title="Onboarding in progress" hint="A draft lapses after 7 days without changes." href="/partners/new" cta="New partner" />
+          {drafts.error && <Notice tone="bad">{drafts.error}</Notice>}
+          {drafts.data && drafts.data.drafts.length === 0 && <p className="border-y border-line py-6 text-center text-[13.5px] text-mute">No partner is being onboarded right now.</p>}
+          <ul className="divide-y divide-line border-y border-line">
+            {(drafts.data?.drafts ?? []).slice(0, 5).map((d) => (
               <li key={d.id}>
                 <DraftRow draft={d} />
               </li>
             ))}
           </ul>
-        </Panel>
-      </div>
+        </section>
 
-      <div className="mt-4">
-        <Panel title={`Partners by revenue · ${PERIOD_WORDS[period]}`} hint="Every Model 1 partner, ranked by what it took." flush>
-          {comparison.error && (
-            <div className="p-4">
-              <Notice tone="bad">{comparison.error}</Notice>
-            </div>
-          )}
-          <div className="p-3 md:p-4">
-            <DataTable
-              caption="Partners ranked by revenue this period"
-              rows={rows}
-              rowKey={(r) => r.organization.id}
-              empty="No partners yet"
-              columns={[
-                { key: 'name', header: 'Partner', cell: (r) => r.organization.name },
-                {
-                  key: 'activity',
-                  header: 'Activity',
-                  cell: (r) => (
-                    <Pill tone={r.activity === 'active' ? 'ok' : r.activity === 'suspended' ? 'bad' : r.activity === 'new' ? 'amber' : 'warn'} dot>
-                      {r.activity}
-                    </Pill>
-                  ),
-                },
-                {
-                  key: 'ready',
-                  header: 'Readiness',
-                  cell: (r) => {
-                    const rd = readinessById.get(r.organization.id);
-                    return rd ? <ReadinessMeter readiness={rd} /> : '—';
-                  },
-                },
-                { key: 'rev', header: 'Revenue', align: 'right', cell: (r) => money(r.current.revenue) },
-                { key: 'paid', header: 'Paid jobs', align: 'right', cell: (r) => count(r.current.paidJobs) },
-                { key: 'fleet', header: 'Printers', align: 'right', cell: (r) => `${r.printersOnline} / ${r.printersTotal}` },
-                {
-                  key: 'last',
-                  header: 'Last paid',
-                  cell: (r) => (r.daysSinceLastPaid === null ? 'Never' : `${r.daysSinceLastPaid} d ago`),
-                },
-              ]}
-              rowHref={(r) => `/partners/${r.organization.id}`}
-            />
-          </div>
-        </Panel>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel
-          title="Needs attention"
-          hint="Paid jobs that have not printed. Each one is a refund waiting to happen."
-          actions={<LinkButton href="/attention" size="sm">All</LinkButton>}
-        >
-          {attention.error && <Notice tone="bad">{attention.error}</Notice>}
-          <DataTable
-            caption="Paid jobs that have not printed"
-            rows={(attention.data?.jobs ?? []).slice(0, 8)}
-            rowKey={(j) => j.jobId}
-            empty="Nothing waiting. Every paid job has printed."
-            columns={[
-              { key: 'job', header: 'Job', cell: (j) => <Id value={j.jobId} /> },
-              { key: 'kiosk', header: 'QR point', cell: (j) => j.kiosk.code },
-              { key: 'amount', header: 'Amount', align: 'right', cell: (j) => money(j.amount) },
-              { key: 'age', header: 'Waiting', cell: (j) => ago(j.ageSeconds) },
-              { key: 'status', header: 'Status', cell: (j) => <StatusPill status={j.status} /> },
-              {
-                key: 'refund',
-                header: 'Refund due',
-                cell: (j) => (j.refundCandidate ? <Pill tone="bad">Yes</Pill> : <Pill tone="muted">Not yet</Pill>),
-              },
-            ]}
-          />
-        </Panel>
-
-        <Panel title="Printers that need a look" hint="Offline, silent or revoked. Revoked first." actions={<LinkButton href="/printers" size="sm">All printers</LinkButton>} flush>
-          {flagged.length === 0 ? (
-            <div className="p-4 md:p-5">
-              <Notice tone="ok">Every printer is online or busy.</Notice>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {flagged.map((p) => {
-                const revoked = Boolean(p.enrollment.revokedAt) || p.status === 'revoked';
-                return (
-                  <li key={p.printerId}>
-                    <Link
-                      href={p.organization ? `/partners/${p.organization.id}/printers/${encodeURIComponent(p.printerId)}` : '/printers'}
-                      className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-brand-soft/40 md:px-5"
-                    >
-                      <StatusDot tone={revoked ? 'bad' : 'warn'} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-medium text-ink">{p.station.label}</span>
-                        <span className="block truncate text-[12px] text-mute">
-                          {p.organization?.name ?? 'Unassigned'} · {p.kiosk.code} · {p.printerId}
-                        </span>
-                      </span>
-                      <Pill tone={revoked ? 'bad' : 'warn'}>{revoked ? 'revoked' : p.silent ? 'silent' : p.status}</Pill>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel title="Recent platform activity" hint="The last eight entries in the audit trail." actions={<LinkButton href="/audit" size="sm">Full trail</LinkButton>}>
-          {audit.error && <Notice tone="bad">{audit.error}</Notice>}
-          <DataTable
-            caption="Latest audit entries"
-            rows={audit.data?.entries ?? []}
-            rowKey={(e) => e.id}
-            empty="No activity recorded yet"
-            columns={[
-              { key: 'time', header: 'When', cell: (e) => dateTime(e.createdAt) },
-              { key: 'action', header: 'Action', cell: (e) => actionLabel(e.action) },
-              { key: 'actor', header: 'By', cell: (e) => e.actor?.email ?? (e.actorScope === 'platform' ? 'Platform' : '—') },
-              { key: 'org', header: 'Partner', cell: (e) => e.organization?.name ?? '—' },
-            ]}
-          />
-        </Panel>
-
-        <Panel title="Latest enquiries" hint="Contact-form leads from the website." actions={<LinkButton href="/leads" size="sm">All leads</LinkButton>}>
+        <section>
+          <SectionHead title="Latest enquiries" hint={`${count(leads.data?.pagination.total ?? null)} in total, from the website.`} href="/leads" cta="All leads" />
           {leads.error && <Notice tone="bad">{leads.error}</Notice>}
-          <DataTable
-            caption="Latest leads"
-            rows={leads.data?.leads ?? []}
-            rowKey={(l) => l.id}
-            empty="No enquiries yet"
-            columns={[
-              { key: 'name', header: 'Name', cell: (l) => l.name },
-              { key: 'company', header: 'Company', cell: (l) => l.company || '—' },
-              { key: 'when', header: 'Received', cell: (l) => dateTime(l.createdAt) },
-              { key: 'message', header: 'Message', cell: (l) => <span className="line-clamp-1 max-w-xs text-mute">{l.message}</span> },
-            ]}
-          />
-          <p className="mt-3 text-[12px] text-mute">{count(leads.data?.pagination.total ?? null)} enquiries in total.</p>
-        </Panel>
+          {leads.data && leads.data.leads.length === 0 && <p className="border-y border-line py-6 text-center text-[13.5px] text-mute">No enquiries yet.</p>}
+          <ul className="divide-y divide-line border-y border-line">
+            {(leads.data?.leads ?? []).slice(0, 5).map((l) => (
+              <li key={l.id} className="py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 truncate text-[14.5px] font-semibold text-ink">
+                    {l.name}
+                    {l.company && <span className="font-normal text-mute"> · {l.company}</span>}
+                  </p>
+                  <span className="shrink-0 font-mono text-[11.5px] text-mute">{dateTime(l.createdAt)}</span>
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-[13px] text-mute">{l.message}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      <section className="mt-14">
+        <SectionHead title="Recent activity" hint="The last 8 things done in the console." href="/audit" cta="All activity" />
+        {audit.error && <Notice tone="bad">{audit.error}</Notice>}
+        {audit.loading && !audit.data && <Skeleton className="h-32 w-full" />}
+        <ol className="divide-y divide-line border-y border-line">
+          {(audit.data?.entries ?? []).map((e) => (
+            <li key={e.id} className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-4 gap-y-0.5 py-2.5 text-[13.5px] sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+              <span className="font-mono text-[11.5px] leading-[22px] text-mute">{dateTime(e.createdAt)}</span>
+              <span className="min-w-0 text-ink">
+                <span className="font-semibold">{actionLabel(e.action)}</span>
+                {e.organization?.name && <span className="text-mute"> · {e.organization.name}</span>}
+              </span>
+              <span className="col-start-2 truncate text-[12.5px] text-mute sm:col-start-auto sm:text-right">{e.actor?.email ?? (e.actorScope === 'platform' ? 'Platform' : '—')}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
     </>
+  );
+}
+
+/** A section's title in serif, a line of what it is, and its way in. */
+function SectionHead({ title, hint, href, cta }: { title: string; hint?: string; href: string; cta: string }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-t-[2px] border-ink/85 pt-3">
+      <div className="min-w-0">
+        <h2 className="text-[22px] font-medium leading-tight text-ink">{title}</h2>
+        {hint && <p className="mt-0.5 text-[13px] text-mute">{hint}</p>}
+      </div>
+      <Link href={href} className="shrink-0 text-[13px] font-semibold text-brand-text underline decoration-1 underline-offset-4 hover:decoration-2">
+        {cta} →
+      </Link>
+    </div>
   );
 }
 
 function HeroFigure({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10.5px] font-semibold uppercase leading-tight tracking-[0.06em] text-side-mute">{label}</dt>
-      <dd className="tnum mt-1 truncate text-[18px] font-semibold">{value}</dd>
+      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-mute">{label}</dt>
+      <dd className="serif tnum mt-1 truncate text-[26px] font-medium text-ink">{value}</dd>
     </div>
   );
 }
@@ -433,7 +438,7 @@ export function DraftRow({ draft }: { draft: DraftSummary }) {
   const lapsesInDays = Math.max(0, Math.ceil((new Date(draft.expiresAt).getTime() - Date.now()) / 86_400_000));
   const done = STEPS.filter((s) => draft.steps[s.key]).length;
   return (
-    <Link href={`/partners/new?draft=${draft.id}`} className="group block px-4 py-3 transition hover:bg-brand-soft/40 md:px-5">
+    <Link href={`/partners/new?draft=${draft.id}`} className="group block py-3 transition hover:bg-brand-soft/40">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink group-hover:text-brand-text">
           {draft.tradingName ?? 'Untitled draft'}
@@ -446,10 +451,10 @@ export function DraftRow({ draft }: { draft: DraftSummary }) {
       <div className="mt-2 flex items-center gap-2">
         <span aria-hidden className="flex flex-1 gap-1">
           {STEPS.map((s) => (
-            <span key={s.key} title={s.label} className={cx('h-1.5 flex-1 rounded-full', draft.steps[s.key] ? 'bg-brand-text' : 'bg-line-strong')} />
+            <span key={s.key} title={s.label} className={cx('h-[6px] flex-1 border border-ink/45', draft.steps[s.key] ? 'bg-brand-text' : 'bg-transparent')} />
           ))}
         </span>
-        <span className="tnum shrink-0 text-[11.5px] font-semibold text-mute">
+        <span className="shrink-0 font-mono text-[11.5px] text-mute">
           {done}/{STEPS.length} steps
         </span>
         <span className="sr-only">Done: {STEPS.filter((s) => draft.steps[s.key]).map((s) => s.label).join(', ') || 'nothing yet'}.</span>

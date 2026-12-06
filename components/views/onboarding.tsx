@@ -15,6 +15,7 @@ import {
   checkBusiness,
   checkDocumentFile,
   checkOwner,
+  checkPaymentAccount,
   checkPayout,
   checkQrPoint,
   stepForField,
@@ -60,7 +61,7 @@ import { Button, Field, Input, Loading, Notice, Panel, Pill, Select, Textarea, c
 import { QrStandPreview } from './qr-stand';
 
 const inputClass = 'min-h-[44px] md:min-h-0';
-const selectClass = 'w-full rounded-2xl border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm';
+const selectClass = 'w-full rounded-[6px] border border-line bg-bg px-2.5 py-2 text-base text-ink focus:border-brand-text focus:outline-none md:text-sm';
 
 /** The new-partner wizard. The draft is saved on the server as the operator works. */
 export function NewPartnerWizard() {
@@ -143,7 +144,11 @@ export function NewPartnerWizard() {
 
       const patch: DraftPatch = {
         business: answers.business,
-        model: { businessModel: 'integration' },
+        model: {
+          businessModel: 'integration',
+          paymentMode: answers.model?.paymentMode ?? null,
+          paymentModeUntil: answers.model?.paymentModeUntil || null,
+        },
         qrPoint: answers.qrPoint ?? null,
         owner: answers.owner,
         payout: payoutFor(answers.payout),
@@ -342,7 +347,7 @@ export function NewPartnerWizard() {
                   { value: true, label: 'Yes, GST-registered', hint: 'We need the GST number and its certificate.' },
                   { value: false, label: 'No, not registered', hint: 'No GST number is needed.' },
                 ].map((opt) => (
-                  <label key={String(opt.value)} className={cx('flex cursor-pointer gap-3 rounded-2xl border p-3', b.gstRegistered === opt.value ? 'border-brand-text bg-brand-soft/40' : 'border-line')}>
+                  <label key={String(opt.value)} className={cx('flex cursor-pointer gap-3 rounded-[6px] border p-3', b.gstRegistered === opt.value ? 'border-brand-text bg-brand-soft/40' : 'border-line')}>
                     <input
                       type="radio"
                       name="gst"
@@ -370,6 +375,44 @@ export function NewPartnerWizard() {
                 </Field>
               </>
             )}
+
+            <div className="md:col-span-2 space-y-3">
+              <Field label="Whose Razorpay account takes the payments" hint="MPRNT’s account lets MPRNT refund. The shop’s own account lets only the shop refund; MPRNT sees the status." error={errors.paymentMode}>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {[
+                    { value: 'platform', title: 'MPRNT’s Razorpay account', body: 'Payments go to MPRNT. MPRNT issues any refund.' },
+                    { value: 'shop', title: 'The shop’s own Razorpay account', body: 'Payments go to the shop. The shop issues any refund from its own dashboard.' },
+                  ].map((option) => {
+                    const selected = answers.model?.paymentMode === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        disabled={readOnly || busy}
+                        aria-pressed={selected}
+                        onClick={() => setModel({ paymentMode: option.value })}
+                        className={cx(
+                          'rounded-lg border p-4 text-left transition-colors',
+                          selected ? 'border-brand-text bg-brand-soft/40' : 'border-line hover:bg-bg'
+                        )}
+                      >
+                        <div className="font-medium">{option.title}</div>
+                        <div className="mt-1 text-sm text-mute">{option.body}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+              <Field label="Shop on MPRNT’s account until (optional)" hint="A note for the team. Nothing changes on this date by itself." error={errors.paymentModeUntil}>
+                <Input
+                  type="date"
+                  className={inputClass}
+                  value={answers.model?.paymentModeUntil ?? ''}
+                  disabled={readOnly || busy}
+                  onChange={(e) => setModel({ paymentModeUntil: e.target.value || null })}
+                />
+              </Field>
+            </div>
 
             <div className="md:col-span-2">
               <Field label="Internal notes (optional)" hint="Only the platform team sees these.">
@@ -571,6 +614,9 @@ export function NewPartnerWizard() {
   function setQr(values: Record<string, unknown>) {
     setAnswers((a) => ({ ...a, qrPoint: { ...(a.qrPoint ?? {}), ...values } }));
   }
+  function setModel(values: Record<string, unknown>) {
+    setAnswers((a) => ({ ...a, model: { ...(a.model ?? {}), ...values } }));
+  }
   function setOwner(values: Record<string, unknown>) {
     setAnswers((a) => ({ ...a, owner: { ...(a.owner ?? {}), ...values } }));
   }
@@ -582,7 +628,7 @@ export function NewPartnerWizard() {
 function validate(step: number, a: OnboardingPayload, hasGstCert: boolean): FieldErrors {
   switch (step) {
     case 0:
-      return checkBusiness(a.business ?? {});
+      return { ...checkBusiness(a.business ?? {}), ...checkPaymentAccount(a.model ?? {}) };
     case 1: {
       const e: FieldErrors = {};
       if (a.business?.gstRegistered && !hasGstCert) e['documents.gst_certificate'] = 'Upload the GST certificate';
@@ -646,7 +692,7 @@ function Stepper({ current, counts, onPick }: { current: number; counts: number[
               disabled={i > current}
               aria-current={active ? 'step' : undefined}
               className={cx(
-                'relative flex min-h-[48px] w-full items-center gap-2.5 overflow-hidden rounded-lg border bg-surface px-3 text-left transition',
+                'relative flex min-h-[48px] w-full items-center gap-2.5 overflow-hidden rounded-[5px] border bg-surface px-3 text-left transition',
                 active ? 'border-brand-text' : 'border-line hover:border-line-strong',
                 i > current && 'cursor-not-allowed opacity-55'
               )}
@@ -684,7 +730,7 @@ function DocumentSlot({
   error?: string;
 }) {
   return (
-    <div className={cx('rounded-2xl border p-4', required && docs.length === 0 ? 'border-warn/60' : 'border-line')}>
+    <div className={cx('rounded-[6px] border p-4', required && docs.length === 0 ? 'border-warn/60' : 'border-line')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium text-ink">
           {title} {required && <span className="text-bad">*</span>}
@@ -693,7 +739,7 @@ function DocumentSlot({
       </div>
       <p className="mt-1 text-xs text-mute">{note}</p>
       {docs.map((d) => (
-        <div key={d.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-raised px-3 py-2 text-sm">
+        <div key={d.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-raised px-3 py-2 text-sm">
           <span className="min-w-0 truncate text-ink">{d.originalFilename}</span>
           <span className="flex items-center gap-3">
             <span className="text-xs text-mute">{Math.round(d.sizeBytes / 1024)} KB</span>
@@ -751,7 +797,7 @@ function Review({ problems, conflicts, docs, answers, onEdit, onCreate, busy }: 
 
   return (
     <div className="space-y-5">
-      <dl className="divide-y divide-border/70 rounded-2xl border border-line">
+      <dl className="divide-y divide-border/70 rounded-[6px] border border-line">
         {rows.map((r) => (
           <div key={r.label} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
             <dt className="text-xs uppercase tracking-wider text-mute">{r.label}</dt>
@@ -815,7 +861,7 @@ function Created({ result, acknowledged, setAcknowledged, copied, copyPassword }
     <div className="space-y-6">
       <Panel title="Partner created" hint="The owner’s temporary password is below. It is shown only now.">
         <div className="space-y-4">
-          <div className="rounded-2xl border border-line bg-raised p-4">
+          <div className="rounded-[6px] border border-line bg-raised p-4">
             <p className="text-xs uppercase tracking-wider text-mute">Owner sign-in</p>
             <p className="mt-1 text-sm text-ink">{result.owner.email}</p>
             <p className="mt-3 text-xs uppercase tracking-wider text-mute">Temporary password</p>
@@ -884,7 +930,7 @@ export function PartnerDocumentsPanel({ orgId, timezone }: { orgId: string; time
         <p className="text-sm text-mute">No documents on file for this partner.</p>
       )}
       {docs.data && docs.data.documents.length > 0 && (
-        <ul className="divide-y divide-border/70 rounded-2xl border border-line">
+        <ul className="divide-y divide-border/70 rounded-[6px] border border-line">
           {docs.data.documents.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">

@@ -1,5 +1,6 @@
 'use client';
 
+import { ScopeFilters, useScope } from '../ui/scope';
 import { useMemo, useState, type FormEvent } from 'react';
 import { call, messageOf, qs, seg } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
@@ -19,6 +20,7 @@ export function StaffListView({ orgId }: { orgId?: string }) {
   const toast = useToast();
   const [creating, setCreating] = useState(false);
   const [q, setQ] = useState('');
+  const [scope, setScope] = useScope();
 
   const org = orgId ? ctx.organizations.find((o) => o.id === orgId) : null;
 
@@ -26,10 +28,10 @@ export function StaffListView({ orgId }: { orgId?: string }) {
     const needle = q.trim().toLowerCase();
     return ctx.users
       .filter((u) => !u.deletedAt)
-      .filter((u) => (orgId ? u.organizationId === orgId : true))
+      .filter((u) => (orgId ?? scope.orgId ? u.organizationId === (orgId ?? scope.orgId) : true))
       .filter((u) => !needle || `${u.email} ${u.fullName ?? ''} ${u.role}`.toLowerCase().includes(needle))
       .sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || a.email.localeCompare(b.email));
-  }, [ctx.users, orgId, q]);
+  }, [ctx.users, orgId, q, scope.orgId]);
 
   const removed = ctx.users.filter((u) => u.deletedAt && (orgId ? u.organizationId === orgId : true));
 
@@ -54,13 +56,14 @@ export function StaffListView({ orgId }: { orgId?: string }) {
       />
 
       <Panel>
+        {!orgId && <ScopeFilters scope={scope} onChange={setScope} show={['partner']} />}
         <div className="mb-4">
           <Field label="Search">
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Email, name or role" className="md:max-w-md" />
           </Field>
         </div>
         <DataTable
-          caption="Staff"
+          caption="Staff" paginate
           rows={rows}
           rowKey={(u) => u.id}
           empty="No staff yet. Add the first owner."
