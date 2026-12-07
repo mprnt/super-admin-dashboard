@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, Field, Input, Notice, Textarea, cx } from './primitives';
 import { messageOf } from '../../lib/client/api';
 
@@ -59,11 +60,13 @@ export function Modal({
     };
   }, [open, focusField]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  // Drawn on <body>, not where it is used, so no parent (an animation, a blur, a transform)
+  // can pull it away from the middle of the window.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(1_30_20/0.45)] backdrop-blur-[2px] md:items-center md:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(4_20_12/0.6)] backdrop-blur-[5px] md:items-center md:p-6"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -74,15 +77,15 @@ export function Modal({
         tabIndex={-1}
         className={cx(
           'safe-bottom flex w-full flex-col bg-surface shadow-sheet outline-none',
-          'max-h-[92dvh] rounded-t-[10px] border border-line md:max-h-[88vh] md:rounded-[6px]',
+          'sheet-in max-h-[92dvh] overflow-hidden rounded-t-[18px] border border-line-strong border-t-[5px] border-t-brand md:max-h-[88vh] md:rounded-[14px]',
           full ? 'h-[92dvh] md:h-auto' : '',
-          wide ? 'md:max-w-3xl' : 'md:max-w-lg',
+          wide ? 'md:max-w-3xl' : 'md:max-w-[540px]',
           'w-full'
         )}
       >
         <div aria-hidden className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line md:hidden" />
-        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 md:py-3.5">
-          <h2 id={titleId} className="min-w-0 text-[15px] font-semibold tracking-tight text-ink">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 pb-4 pt-4 md:pt-5">
+          <h2 id={titleId} className="min-w-0 break-words pt-0.5 text-[24px] font-medium leading-tight text-ink">
             {title}
           </h2>
           <button
@@ -90,14 +93,15 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-[5px] text-mute hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-text md:h-8 md:w-8"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line-strong text-mute transition hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-text md:h-9 md:w-9"
           >
             <span aria-hidden className="text-[15px] leading-none">✕</span>
           </button>
         </header>
-        <div className={cx('thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4', full && 'pb-8')}>{children}</div>
+        <div className={cx('dialog-body thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 pt-5')}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -193,11 +197,11 @@ export function ConfirmDialog({
 
         {error && <Notice tone="bad">{error}</Notice>}
 
-        <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2 md:flex md:justify-end">
-          <Button onClick={onClose} disabled={busy} data-close className="w-full md:w-auto">
+        <div className="dialog-actions">
+          <Button onClick={onClose} disabled={busy} data-close>
             Cancel
           </Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={() => void run()} disabled={!ready || busy} className="w-full md:w-auto">
+          <Button variant={danger ? 'danger' : 'primary'} onClick={() => void run()} disabled={!ready || busy} >
             {busy ? 'Working…' : confirmLabel}
           </Button>
         </div>
@@ -261,8 +265,8 @@ export function SecretDialog({
           </Button>
         </div>
 
-        <label className="flex min-h-[44px] items-start gap-3 text-[15px] text-ink">
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+        <label className="choice text-[14.5px] text-ink">
+          <input type="checkbox" className="mt-0.5" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
           <span>I have saved this somewhere safe. It cannot be shown again.</span>
         </label>
 

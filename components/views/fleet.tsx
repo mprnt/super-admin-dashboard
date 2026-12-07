@@ -149,7 +149,7 @@ function CreateQrPointDialog({ orgId, onClose, onDone }: { orgId: string; onClos
           </Field>
         </fieldset>
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -203,7 +203,7 @@ function AssignKioskForm({ orgId, candidates, onDone }: { orgId: string; candida
         </Field>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
-      <div className="flex justify-end">
+      <div className="dialog-actions">
         <Button type="submit" variant="danger" disabled={!chosen || confirmText !== chosen?.kioskId || busy}>
           {busy ? 'Moving…' : 'Move QR point'}
         </Button>
@@ -400,7 +400,7 @@ function KioskEditForm({ kiosk, onSaved }: { kiosk: Kiosk; onSaved: () => void }
         </Select>
       </Field>
       {error && <Notice tone="bad">{error}</Notice>}
-      <div className="flex justify-end">
+      <div className="dialog-actions">
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? 'Saving…' : 'Save'}
         </Button>
@@ -456,7 +456,7 @@ function MoveKioskForm({
         <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className="font-mono" />
       </Field>
       {error && <Notice tone="bad">{error}</Notice>}
-      <div className="flex justify-end">
+      <div className="dialog-actions">
         <Button type="submit" variant="danger" disabled={!chosen || typed !== kiosk.kioskId || busy}>
           {busy ? 'Moving…' : 'Move QR point'}
         </Button>
@@ -690,7 +690,7 @@ function EnrollPrinterDialog({
           </div>
         </div>
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -956,7 +956,7 @@ function EditPrinterDialog({ printer, onClose, onSaved }: { printer: Printer; on
           <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={255} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>

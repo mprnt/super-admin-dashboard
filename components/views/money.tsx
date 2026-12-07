@@ -526,7 +526,7 @@ function PublishPlatformDialog({ onClose, onDone }: { onClose: () => void; onDon
           <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>

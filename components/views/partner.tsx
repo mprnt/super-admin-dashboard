@@ -442,7 +442,7 @@ function EditPartnerDialog({ org, onClose, onSaved }: { org: Organization; onClo
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -634,7 +634,7 @@ function EditShopkeeperDialog({ record, onClose, onSaved }: { record: Organizati
         </fieldset>
 
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -752,8 +752,8 @@ function EditPaymentAccountDialog({ record, onClose, onSaved }: { record: Organi
               { value: 'shop', label: 'The shop’s own Razorpay account', hint: 'The shop refunds from its dashboard.' },
             ] as const
           ).map((option) => (
-            <label key={option.value} className={cx('flex cursor-pointer gap-3 rounded-[6px] border p-3', mode === option.value ? 'border-brand-text bg-brand-soft/40' : 'border-line')}>
-              <input type="radio" name="paymentMode" value={option.value} checked={mode === option.value} onChange={() => setMode(option.value)} className="mt-1" />
+            <label key={option.value} className="choice">
+              <input type="radio" name="paymentMode" value={option.value} checked={mode === option.value} onChange={() => setMode(option.value)} className="mt-0.5" />
               <span>
                 <span className="block text-sm font-medium text-ink">{option.label}</span>
                 <span className="block text-xs text-mute">{option.hint}</span>
@@ -780,7 +780,7 @@ function EditPaymentAccountDialog({ record, onClose, onSaved }: { record: Organi
         </fieldset>
 
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>

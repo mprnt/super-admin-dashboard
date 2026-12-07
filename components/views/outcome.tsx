@@ -5,7 +5,7 @@ import { call, messageOf, seg } from '../../lib/client/api';
 import { useResource } from '../../lib/client/console';
 import { dateTime } from '../../lib/format';
 import { Modal } from '../ui/dialogs';
-import { Button, Field, Input, Loading, Notice, Pill, Select, Textarea, cx } from '../ui/primitives';
+import { Button, Field, Input, Loading, Notice, Pill, Select, Textarea } from '../ui/primitives';
 
 /**
  * What actually came out of the printer, for one paid job. The job's status says what the
@@ -221,10 +221,7 @@ function OutcomeBody({ jobId, data, onClose, onDone }: { jobId: string; data: Ou
             {OUTCOMES.map((o) => (
               <label
                 key={o.value}
-                className={cx(
-                  'flex cursor-pointer gap-3 rounded-[6px] border p-3.5 transition',
-                  outcome === o.value ? 'border-brand-text bg-brand-soft' : 'border-line hover:border-line-strong'
-                )}
+                className="choice"
               >
                 <input type="radio" name="outcome" value={o.value} checked={outcome === o.value} onChange={() => setOutcome(o.value)} className="mt-1 h-4 w-4 accent-brand" />
                 <span>
@@ -248,7 +245,7 @@ function OutcomeBody({ jobId, data, onClose, onDone }: { jobId: string; data: Ou
           </Field>
 
           {error && <Notice tone="bad">{error}</Notice>}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:justify-end">
+          <div className="dialog-actions">
             <Button onClick={onClose} disabled={busy} className="w-full md:w-auto">
               Cancel
             </Button>
@@ -261,7 +258,7 @@ function OutcomeBody({ jobId, data, onClose, onDone }: { jobId: string; data: Ou
       )}
 
       {recorded && (
-        <div className="flex justify-end">
+        <div className="dialog-actions">
           <Button onClick={onClose}>Close</Button>
         </div>
       )}

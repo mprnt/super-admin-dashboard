@@ -159,7 +159,7 @@ function CreateStaffDialog({
             </Select>
           </Field>
           {error && <Notice tone="bad">{error}</Notice>}
-          <div className="flex justify-end gap-2">
+          <div className="dialog-actions">
             <Button onClick={onClose} disabled={busy}>
               Cancel
             </Button>
@@ -514,7 +514,7 @@ function EditStaffDialog({ user, onClose, onSaved }: { user: StaffUser; onClose:
         </label>
         {!isActive && <Notice tone="warn">Deactivating ends the person&apos;s sessions at once. They cannot sign in until reactivated.</Notice>}
         {error && <Notice tone="bad">{error}</Notice>}
-        <div className="flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>

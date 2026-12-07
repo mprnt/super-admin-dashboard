@@ -187,11 +187,11 @@ const BUTTON: Record<'default' | 'primary' | 'danger' | 'ghost', string> = {
 };
 
 const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-text active:translate-y-px';
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-text active:translate-y-px';
 
 const BUTTON_SIZE = {
   sm: 'min-h-[40px] px-3.5 text-[13px] md:min-h-[32px]',
-  md: 'min-h-[44px] px-4 text-[14px] md:min-h-[38px]',
+  md: 'min-h-[46px] px-5 text-[14px] md:min-h-[40px]',
 } as const;
 
 /** A button. At least 40px tall on a phone, the touch target size; compact on a desk. */
@@ -223,12 +223,12 @@ export function LinkButton({
 }
 
 const FIELD =
-  'w-full min-h-[44px] rounded-[6px] border border-line-strong bg-surface px-3 py-2 text-ink placeholder:text-mute/70 transition hover:border-ink/40 focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/25 disabled:opacity-50 md:min-h-[38px]';
+  'w-full min-h-[46px] rounded-[8px] border-[1.5px] border-line-strong bg-surface px-3.5 py-2.5 text-ink placeholder:text-mute/60 transition hover:border-ink/45 focus:border-brand-text focus:outline-none focus:ring-4 focus:ring-brand-text/15 disabled:opacity-50 aria-[invalid=true]:border-bad md:min-h-[42px]';
 
 export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-mute">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-ink">{label}</span>
       {children}
       {hint && !error && <span className="mt-1.5 block text-[12.5px] leading-snug text-mute">{hint}</span>}
       {error && <span className="mt-1.5 block text-[12.5px] font-medium text-bad">{error}</span>}
