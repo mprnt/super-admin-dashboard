@@ -129,6 +129,8 @@ export type JobStatus = 'pending' | 'queued' | 'printing' | 'completed' | 'faile
 
 export interface SessionRow {
   jobId: string;
+  /** How the job was paid. Null while unpaid. */
+  paymentMethod: 'online' | 'cash' | null;
   sessionCode: string | null;
   kiosk: { code: string; name: string | null };
   printer: { id: string; name: string | null } | null;

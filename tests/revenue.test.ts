@@ -5,6 +5,7 @@ import type { SessionRow } from '../lib/types.ts';
 
 const job = (id: string, printer: string | null, amount: number, status = 'completed', paymentStatus = 'paid'): SessionRow => ({
   jobId: id,
+  paymentMethod: paymentStatus === 'paid' ? 'online' : null,
   sessionCode: null,
   kiosk: { code: 'S1', name: null },
   printer: printer ? { id: printer, name: printer } : null,

@@ -46,6 +46,8 @@ interface SessionsResponse {
   limit: number;
   offset: number;
   sessions: SessionRow[];
+  /** What was paid in this filter, by method (all pages, not just this one). */
+  totals?: { online: { count: number; amount: number }; cash: { count: number; amount: number } };
 }
 
 const DEFAULT_PAGE = 25;
@@ -68,6 +70,7 @@ export function SessionsView({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [status, setStatus] = useState('');
+  const [method, setMethod] = useState('');
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE);
   const [open, setOpen] = useState<SessionRow | null>(null);
@@ -84,6 +87,7 @@ export function SessionsView({
     from: rangeValid ? from : undefined,
     to: rangeValid ? to : undefined,
     status: status || undefined,
+    method: method || undefined,
   };
   const path = `reports/sessions${qs({ ...filters, limit: pageSize, offset })}`;
   const data = useResource<SessionsResponse>(rangeValid ? path : null);
@@ -141,7 +145,7 @@ export function SessionsView({
             }}
           />
         )}
-        <div className="mb-4 grid gap-3 md:grid-cols-5">
+        <div className="mb-4 grid gap-3 md:grid-cols-6">
           <Field label="Period">
             <PeriodPicker period={period} onPeriod={(p) => { setPeriod(p); setOffset(0); }} />
           </Field>
@@ -162,10 +166,29 @@ export function SessionsView({
               <option value="cancelled">Cancelled</option>
             </Select>
           </Field>
+          <Field label="Method">
+            <Select value={method} onChange={(e) => { setMethod(e.target.value); setOffset(0); }}>
+              <option value="">Any</option>
+              <option value="online">Online (gateway)</option>
+              <option value="cash">Cash at the counter</option>
+            </Select>
+          </Field>
           <div className="flex items-end text-xs text-mute">{rangeValid ? 'Leave both dates empty to use the period.' : 'Set both From and To, or neither.'}</div>
         </div>
 
         {data.error && <div className="mb-3"><Notice tone="bad">{data.error}</Notice></div>}
+
+        {data.data?.totals && (
+          <div className="mb-4 grid gap-3 sm:grid-cols-2">
+            {(['online', 'cash'] as const).map((m) => (
+              <div key={m} className="rounded-md border border-line p-3">
+                <div className="text-xs text-mute">{m === 'online' ? 'Paid online' : 'Paid in cash'}</div>
+                <div className="mt-1 text-lg font-semibold">{money(data.data!.totals![m].amount)}</div>
+                <div className="text-xs text-mute">{count(data.data!.totals![m].count)} job{data.data!.totals![m].count === 1 ? '' : 's'}</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <DataTable
           caption="Jobs"
@@ -181,6 +204,7 @@ export function SessionsView({
             { key: 'printer', header: 'Printer', cell: (r) => (r.printer ? r.printer.name ?? r.printer.id : <span className="text-mute" title="This job never reached a printer">Not at a printer</span>) },
             { key: 'status', header: 'Status', cell: (r) => <StatusPill status={r.status} /> },
             { key: 'pay', header: 'Payment', cell: (r) => <StatusPill status={r.paymentStatus} /> },
+            { key: 'method', header: 'Method', cell: (r) => (r.paymentMethod === 'cash' ? 'Cash' : r.paymentMethod === 'online' ? 'Online' : <span className="text-mute">—</span>) },
             { key: 'set', header: 'Settings', cell: (r) => `${r.settings.colorMode} · ${r.settings.printSides} · ×${r.settings.copies}` },
             { key: 'pages', header: 'Pages', align: 'right', cell: (r) => `${count(r.pages.printed)} / ${count(r.pages.charged)}` },
             { key: 'amt', header: 'Amount', align: 'right', cell: (r) => money(r.amount) },
@@ -216,6 +240,7 @@ export function SessionsView({
                 { label: 'Printer', value: open.printer ? `${open.printer.name ?? ''} · ${open.printer.id}` : 'Not assigned' },
                 { label: 'Status', value: <StatusPill status={open.status} /> },
                 { label: 'Payment', value: <StatusPill status={open.paymentStatus} /> },
+                { label: 'Method', value: open.paymentMethod === 'cash' ? 'Cash at the counter' : open.paymentMethod === 'online' ? 'Online (gateway)' : 'Not paid' },
                 { label: 'Colour mode', value: open.settings.colorMode },
                 { label: 'Sides', value: open.settings.printSides },
                 { label: 'Copies', value: `${open.settings.copies}` },

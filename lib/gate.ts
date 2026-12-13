@@ -241,6 +241,7 @@ export const QUERY_RULES: Readonly<Record<string, (value: string) => boolean>> =
   from: PATTERN(ISO_DATE),
   to: PATTERN(ISO_DATE),
   status: PATTERN(/^[a-z_]{1,32}$/),
+  method: ENUM(['online', 'cash']),
   limit: PATTERN(SMALL_INT),
   offset: PATTERN(SMALL_INT),
   search: (v) => v.length <= 255 && !/[\u0000-\u001f\u007f]/.test(v),
