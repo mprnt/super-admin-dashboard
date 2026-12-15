@@ -30,7 +30,6 @@ test('the route allowlist admits what the console calls', () => {
     ['PATCH', ['organizations', ORG]],
     ['PATCH', ['organizations', ORG, 'payout']],
     ['GET', ['onboarding', 'drafts']],
-    ['DELETE', ['organizations', ORG]],
     ['POST', ['organizations', ORG, 'status']],
     ['POST', ['organizations', ORG, 'kiosks']],
     ['POST', ['printers', 'enroll']],
@@ -56,6 +55,8 @@ test('the route allowlist admits what the console calls', () => {
     ['POST', ['auth', 'change-password']],
     ['GET', ['platform', 'shops']],
     ['GET', ['platform', 'shops', ORG, 'overview']],
+    ['GET', ['platform', 'shops', ORG, 'erase-preview']],
+    ['POST', ['platform', 'shops', ORG, 'erase']],
   ];
   for (const [method, segments] of allowed) {
     assert.ok(isPlatformRoute(method, segments), `${method} ${segments.join('/')} should be allowed`);
@@ -90,10 +91,14 @@ test('the allowlist refuses everything else, including shop-only and auth routes
     ['GET', ['billing', 'charges', ORG, 'settle']], // settling is POST only
     ['PUT', ['billing', 'contract']],
     ['GET', []],
-    ['POST', ['platform', 'shops']], // the shop views are read-only
+    ['POST', ['platform', 'shops']], // the shop list is read-only
+    ['DELETE', ['platform', 'shops', ORG]], // a shop is removed through /erase, never by id
+    ['GET', ['platform', 'shops', ORG, 'erase']], // the erase is POST only
+    ['POST', ['platform', 'shops', ORG, 'erase-preview']], // the preview is read-only
     ['PATCH', ['platform', 'shops', ORG, 'overview']],
     ['GET', ['platform', 'shops', 'not-a-uuid', 'overview']], // ids are typed
     ['GET', ['platform', 'shops', ORG]], // only the overview is exposed, not the bare id
+    ['DELETE', ['organizations', ORG]], // a partner is removed through the erase only, never a soft delete
   ];
   for (const [method, segments] of refused) {
     assert.equal(isPlatformRoute(method, segments), false, `${method} ${segments.join('/')} must be refused`);

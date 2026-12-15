@@ -14,6 +14,9 @@ import {
   shopTotals,
   sortedLoadouts,
   sortedPrinters,
+  ERASE_LABELS,
+  eraseReady,
+  eraseRowLines,
 } from '../lib/shops.ts';
 import type { PlatformShopOverview, PlatformShopPrice, PlatformShopPrinter, PlatformShopSummary } from '../lib/types.ts';
 
@@ -214,4 +217,33 @@ test('a subscription summary carries the label, explanation and tone together', 
   });
   assert.equal(summary.label, 'Unpaid, in grace period');
   assert.equal(summary.tone, 'warn');
+});
+
+// ---------------------------------------------------------------------------
+// Removing a shop
+// ---------------------------------------------------------------------------
+
+test('the removal list names only tables with rows, in a fixed order, and never shows raw keys', () => {
+  const lines = eraseRowLines({
+    print_jobs: 4,
+    kiosks: 2,
+    payments: 0,
+    print_queue_printer_refs_cleared: 3,
+    unknown_table: 9,
+  });
+  assert.deepEqual(
+    lines.map((l) => l.label),
+    [ERASE_LABELS.kiosks, ERASE_LABELS.print_jobs]
+  );
+  assert.equal(lines[0]!.count, 2);
+});
+
+test('removal stays locked until the slug is typed exactly and a code is entered', () => {
+  const slug = 'alpha-shop';
+  assert.equal(eraseReady({ slug, typed: '', code: '123456' }), false);
+  assert.equal(eraseReady({ slug, typed: 'alpha-shop-2', code: '123456' }), false);
+  assert.equal(eraseReady({ slug, typed: 'Alpha-Shop', code: '123456' }), false);
+  assert.equal(eraseReady({ slug, typed: slug, code: '12345' }), false);
+  assert.equal(eraseReady({ slug, typed: ` ${slug} `, code: '123456' }), true);
+  assert.equal(eraseReady({ slug, typed: slug, code: 'ABCDE-FGHIJ' }), true); // a recovery code
 });

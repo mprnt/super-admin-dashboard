@@ -310,6 +310,23 @@ export interface PlatformShopOverview {
   scheduledPrices: PlatformShopPrice[];
 }
 
+/** What an erase of one shop would remove. Nothing is removed by asking. */
+export interface ShopErasePreview {
+  organizationId: string;
+  /** Rows per table. Keys are the backend's table names; see ERASE_LABELS in lib/shops.ts. */
+  rows: Record<string, number>;
+  /** Stored files that would be deleted with the shop. */
+  storageObjects: number;
+}
+
+/** The outcome of an erase. The database part is complete when this is returned. */
+export interface ShopEraseResult {
+  organizationId: string;
+  rows: Record<string, number>;
+  storageObjectsRemoved: number;
+  storageObjectsFailed: number;
+}
+
 export interface AttentionJob {
   jobId: string;
   status: string;

@@ -212,3 +212,59 @@ export function subscriptionSummary(sub: PlatformShopSubscription): { label: str
     tone: subscriptionTone(sub.state),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Removing a shop. The backend reports row counts per table; these turn them
+// into the list an operator reads before confirming.
+// ---------------------------------------------------------------------------
+
+/**
+ * Human names for the tables an erase removes. A table the backend reports but
+ * this map does not name is left out of the list, never shown raw.
+ */
+export const ERASE_LABELS: Readonly<Record<string, string>> = {
+  kiosks: 'QR points',
+  printers: 'Printers',
+  printer_heartbeats: 'Printer heartbeats',
+  printer_paper_loadouts: 'Paper-type settings',
+  print_sessions: 'Print sessions',
+  session_source_files: 'Uploaded source files',
+  documents: 'Uploaded documents',
+  print_jobs: 'Print jobs',
+  print_queue: 'Queue entries',
+  print_attempts: 'Print attempts',
+  print_physical_evidence: 'Physical print records',
+  payments: 'Payments',
+  payment_orders: 'Payment orders',
+  payment_transactions: 'Payment transactions',
+  payment_refunds: 'Refunds',
+  analytics_events: 'Analytics events',
+  daily_stats: 'Daily statistics',
+  price_lists: 'Price lists',
+  shop_price_rules: 'Price rules',
+  revenue_split_terms: 'Revenue split terms',
+  partner_contracts: 'Partner contract',
+  billing_charges: 'Billing charges',
+  partner_documents: 'Partner documents',
+  partner_onboarding_drafts: 'Onboarding drafts',
+  subscription_payments: 'Subscription bills',
+  subscription_reminders: 'Subscription reminders',
+  admin_users: 'Admin accounts',
+  admin_permission_overrides: 'Admin permission overrides',
+  audit_logs: 'Audit history entries',
+};
+
+/** One line per table that has rows to remove, in the order of ERASE_LABELS. */
+export function eraseRowLines(rows: Record<string, number>): { key: string; label: string; count: number }[] {
+  return Object.keys(ERASE_LABELS)
+    .filter((key) => (rows[key] ?? 0) > 0)
+    .map((key) => ({ key, label: ERASE_LABELS[key]!, count: rows[key] ?? 0 }));
+}
+
+/**
+ * The confirm button stays off until the operator has typed the shop's slug
+ * exactly and entered a code. The backend checks both again.
+ */
+export function eraseReady({ slug, typed, code }: { slug: string; typed: string; code: string }): boolean {
+  return typed.trim() === slug && code.trim().length >= 6;
+}

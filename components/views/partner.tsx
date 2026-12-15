@@ -13,6 +13,7 @@ import { ConfirmDialog, Modal } from '../ui/dialogs';
 import { Button, Eyebrow, Field, Input, KV, LinkButton, Loading, Notice, Panel, Pill, Stat, Tabs, Textarea, cx } from '../ui/primitives';
 import { ReadinessChecklist, ReadinessMeter } from '../ui/insight';
 import { OrgPill, RawRecord } from './common';
+import { ErasePanel } from './shop-erase';
 import { BillingPanel } from './billing';
 import { PartnerDocumentsPanel } from './onboarding';
 
@@ -174,7 +175,6 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
   const [period, setPeriod] = useState('month');
   const [editing, setEditing] = useState(false);
   const [suspending, setSuspending] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   const org = useResource<Organization>(`organizations/${seg(orgId)}`);
   const summary = useResource<SummaryResponse>(`reports/summary${qs({ organizationId: orgId, period })}`);
@@ -320,14 +320,8 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
       </div>
 
       <div className="mt-4">
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-bad/25 bg-bad/5 p-4 md:p-5">
-          <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-ink">Delete this partner</h2>
-            <p className="mt-0.5 max-w-xl text-[13px] text-mute">Removes the partner from the console. You will be asked to type its name first. Suspend it instead if you may need it again.</p>
-          </div>
-          <Button variant="danger" onClick={() => setDeleting(true)}>
-            Delete partner
-          </Button>
+        <div className="mt-4">
+          <ErasePanel shopId={record.id} shopName={record.name} slug={record.slug} noun="partner" afterErase="/partners" />
         </div>
         <RawRecord value={{ organization: record, summary: summary.data ?? null }} />
       </div>
@@ -367,31 +361,6 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
         }}
       />
 
-      <ConfirmDialog
-        open={deleting}
-        onClose={() => setDeleting(false)}
-        title="Delete this partner?"
-        danger
-        requireText={record.slug}
-        confirmLabel="Delete partner"
-        body={
-          kiosks.length > 0 ? (
-            <Notice tone="bad">
-              This partner still has {kiosks.length} QR point{kiosks.length === 1 ? '' : 's'}. The platform refuses deletion while it does. Move or remove them
-              first.
-            </Notice>
-          ) : (
-            <>
-              Deletion is a soft delete. The partner leaves every list, its staff are deactivated and signed out, and its history stays in the audit trail.
-            </>
-          )
-        }
-        onConfirm={async () => {
-          await call('DELETE', `organizations/${seg(orgId)}`);
-          toast('Partner deleted');
-          router.push('/partners');
-        }}
-      />
     </>
   );
 }

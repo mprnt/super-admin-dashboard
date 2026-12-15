@@ -21,9 +21,12 @@ import type { AuditEntry, PlatformShopOverview, PlatformShopPrinter, PlatformSho
 import { DataTable, PageHeader } from '../ui/data';
 import { Button, ErrorState, Field, Input, KV, Loading, Notice, Panel, Pill, Stat, cx } from '../ui/primitives';
 import { Id, RawRecord, StatusPill, short } from './common';
+import { ErasePanel } from './shop-erase';
 
 /** The view-only line every shop page carries. Nothing on these pages writes. */
 const VIEW_ONLY = 'View only. Nothing on this page changes a shop, its printers or its prices.';
+/** A shop page is read only except for removing the shop, which sits at the bottom. */
+const SHOP_VIEW_NOTE = 'View only, except for removing the shop at the bottom of this page. Nothing else here changes a shop, its printers or its prices.';
 
 // ---------------------------------------------------------------------------
 // Shops list
@@ -148,7 +151,7 @@ export function ShopView({ shopId }: { shopId: string }) {
       />
 
       <div className="mb-5">
-        <Notice tone="info">{VIEW_ONLY}</Notice>
+        <Notice tone="info">{SHOP_VIEW_NOTE}</Notice>
       </div>
 
       <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
@@ -184,6 +187,7 @@ export function ShopView({ shopId }: { shopId: string }) {
           onNext={() => setOffset((o) => o + AUDIT_PAGE)}
         />
         <RawRecord value={data} label="Shop record" />
+        <ErasePanel shopId={shop.id} shopName={shop.name} slug={shop.slug} />
       </div>
     </>
   );

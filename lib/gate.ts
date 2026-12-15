@@ -44,7 +44,6 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   // A partner's bank and UPI, set on its behalf when the shop has not.
   ['PATCH', 'organizations/:uuid/payout'],
   ['PUT', 'organizations/:uuid/razorpay-keys'],
-  ['DELETE', 'organizations/:uuid'],
   ['POST', 'organizations/:uuid/status'],
   ['POST', 'organizations/:uuid/kiosks'],
 
@@ -119,9 +118,14 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   ['GET', 'organizations/:uuid/documents'],
   ['GET', 'organizations/:uuid/documents/:uuid/download'],
 
-  // Shops, read-only: every shop's printers, loadouts and prices (platform only)
+  // Shops: every shop's printers, loadouts and prices (platform only, read-only)
   ['GET', 'platform/shops'],
   ['GET', 'platform/shops/:uuid/overview'],
+
+  // Removing a shop: a preview of what would go, then the erase itself. Both are
+  // platform only; the erase also needs the operator's current authenticator code.
+  ['GET', 'platform/shops/:uuid/erase-preview'],
+  ['POST', 'platform/shops/:uuid/erase'],
 
   // Audit and leads
   ['GET', 'audit'],
