@@ -126,6 +126,9 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   // platform only; the erase also needs the operator's current authenticator code.
   ['GET', 'platform/shops/:uuid/erase-preview'],
   ['POST', 'platform/shops/:uuid/erase'],
+  // The same for one printer, with its own prints and payments. Platform only, same code.
+  ['GET', 'platform/printers/:printer/erase-preview'],
+  ['POST', 'platform/printers/:printer/erase'],
 
   // Audit and leads
   ['GET', 'audit'],

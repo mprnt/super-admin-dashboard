@@ -77,6 +77,7 @@ export interface PriceLine {
   paperTypeCode: string;
   paperTypeLabel: string;
   colorMode: PlatformShopPrice['colorMode'];
+  printSides: PlatformShopPrice['printSides'];
   pricePerPage: number;
   effectiveFrom: string;
   /**
@@ -89,7 +90,8 @@ export interface PriceLine {
   overriddenBy: string[];
 }
 
-const priceKey = (p: Pick<PlatformShopPrice, 'paperTypeCode' | 'colorMode'>) => `${p.paperTypeCode}|${p.colorMode}`;
+const priceKey = (p: Pick<PlatformShopPrice, 'paperTypeCode' | 'colorMode' | 'printSides'>) =>
+  `${p.paperTypeCode}|${p.colorMode}|${p.printSides ?? 'single'}`;
 
 /**
  * A price list as rows for one table: shop-wide prices first, then each kiosk's
@@ -101,8 +103,11 @@ const priceKey = (p: Pick<PlatformShopPrice, 'paperTypeCode' | 'colorMode'>) => 
  */
 export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string, string>): PriceLine[] {
   const label = (kioskId: string) => kioskLabels.get(kioskId) ?? kioskId;
+  const sidesRank = (p: PlatformShopPrice) => (p.printSides === 'double' ? 1 : 0);
   const bySort = (a: PlatformShopPrice, b: PlatformShopPrice) =>
-    a.paperTypeCode.localeCompare(b.paperTypeCode) || (a.colorMode === b.colorMode ? 0 : a.colorMode === 'bw' ? -1 : 1);
+    a.paperTypeCode.localeCompare(b.paperTypeCode) ||
+    (a.colorMode === b.colorMode ? 0 : a.colorMode === 'bw' ? -1 : 1) ||
+    sidesRank(a) - sidesRank(b);
 
   const kioskPrices = prices.filter((p) => p.kioskId);
   const shopPrices = prices.filter((p) => !p.kioskId).sort(bySort);
@@ -122,6 +127,7 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
       paperTypeCode: p.paperTypeCode,
       paperTypeLabel: p.paperTypeLabel,
       colorMode: p.colorMode,
+      printSides: p.printSides ?? 'single',
       pricePerPage: p.pricePerPage,
       effectiveFrom: p.effectiveFrom,
       note: overriddenBy.length > 0 ? 'overridden' : null,
@@ -135,6 +141,7 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
     paperTypeCode: p.paperTypeCode,
     paperTypeLabel: p.paperTypeLabel,
     colorMode: p.colorMode,
+    printSides: p.printSides ?? 'single',
     pricePerPage: p.pricePerPage,
     effectiveFrom: p.effectiveFrom,
     note: shopKeys.has(priceKey(p)) ? 'overrides' : null,

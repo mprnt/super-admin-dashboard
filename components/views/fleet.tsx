@@ -10,6 +10,7 @@ import { DataTable, PageHeader, useToast } from '../ui/data';
 import { ConfirmDialog, Modal, SecretDialog } from '../ui/dialogs';
 import { Button, Field, Input, KV, LinkButton, Loading, Notice, Panel, Pill, Select, Stat, StatusDot } from '../ui/primitives';
 import { Id, RawRecord, StatusPill, statusTone } from './common';
+import { ErasePrinterPanel } from './shop-erase';
 
 // ---------------------------------------------------------------------------
 // QR points of one partner
@@ -853,6 +854,12 @@ export function PrinterDetailView({ orgId, printerId }: { orgId: string; printer
       </div>
 
       <div className="mt-4">
+        <ErasePrinterPanel
+          printerId={printer.printerId}
+          printerName={printer.station.label}
+          afterErase={`/partners/${orgId}/printers`}
+        />
+
         <RawRecord value={{ printer, summary: s ?? null }} />
       </div>
 

@@ -313,7 +313,7 @@ function PricesPanel({
         <DataTable
           caption={title}
           rows={lines}
-          rowKey={(l) => `${l.kioskId ?? 'shop'}|${l.paperTypeCode}|${l.colorMode}`}
+          rowKey={(l) => `${l.kioskId ?? 'shop'}|${l.paperTypeCode}|${l.colorMode}|${l.printSides}`}
           empty={empty}
           columns={[
             { key: 'applies', header: 'Applies to', cell: (l) => (l.kioskId ? l.appliesTo : <span className="font-semibold text-ink">{l.appliesTo}</span>) },
@@ -328,7 +328,18 @@ function PricesPanel({
               ),
             },
             { key: 'color', header: 'Colour', cell: (l) => colorLabel(l.colorMode) },
-            { key: 'price', header: 'Per page', align: 'right', cell: (l) => <span className="tnum">{money(l.pricePerPage)}</span> },
+            { key: 'sides', header: 'Sides', cell: (l) => (l.printSides === 'double' ? 'Two sides' : 'One side') },
+            {
+              key: 'price',
+              header: 'Price',
+              align: 'right',
+              cell: (l) => (
+                <span className="tnum">
+                  {money(l.pricePerPage)}
+                  <span className="text-mute"> {l.printSides === 'double' ? 'per sheet' : 'per page'}</span>
+                </span>
+              ),
+            },
             startsColumn
               ? { key: 'starts', header: 'Starts', cell: (l) => <span className="tnum">{dateTime(l.effectiveFrom)}</span> }
               : { key: 'since', header: 'In force since', cell: (l) => <span className="tnum">{dateTime(l.effectiveFrom)}</span> },

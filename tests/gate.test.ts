@@ -57,6 +57,8 @@ test('the route allowlist admits what the console calls', () => {
     ['GET', ['platform', 'shops', ORG, 'overview']],
     ['GET', ['platform', 'shops', ORG, 'erase-preview']],
     ['POST', ['platform', 'shops', ORG, 'erase']],
+    ['GET', ['platform', 'printers', 'pi-01', 'erase-preview']],
+    ['POST', ['platform', 'printers', 'pi-01', 'erase']],
   ];
   for (const [method, segments] of allowed) {
     assert.ok(isPlatformRoute(method, segments), `${method} ${segments.join('/')} should be allowed`);
@@ -95,6 +97,9 @@ test('the allowlist refuses everything else, including shop-only and auth routes
     ['DELETE', ['platform', 'shops', ORG]], // a shop is removed through /erase, never by id
     ['GET', ['platform', 'shops', ORG, 'erase']], // the erase is POST only
     ['POST', ['platform', 'shops', ORG, 'erase-preview']], // the preview is read-only
+    ['DELETE', ['printers', 'pi-01']], // a printer is removed through /erase, never by id
+    ['GET', ['platform', 'printers', 'pi-01', 'erase']], // the printer erase is POST only
+    ['POST', ['platform', 'printers', 'pi-01', 'erase-preview']], // the printer preview is read-only
     ['PATCH', ['platform', 'shops', ORG, 'overview']],
     ['GET', ['platform', 'shops', 'not-a-uuid', 'overview']], // ids are typed
     ['GET', ['platform', 'shops', ORG]], // only the overview is exposed, not the bare id

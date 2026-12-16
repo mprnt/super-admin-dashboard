@@ -204,6 +204,8 @@ export interface KioskBreakdownRow {
 }
 
 export interface PriceRate {
+  /** Single-sided is per page; double-sided is per physical sheet. */
+  printSides?: 'single' | 'double';
   pricePerPage: number;
   currency: string;
   description: string;
@@ -285,6 +287,8 @@ export interface PlatformShopPrice {
   paperTypeCode: string;
   paperTypeLabel: string;
   colorMode: 'bw' | 'color';
+  /** single: per page. double: per physical sheet, both sides. */
+  printSides: 'single' | 'double';
   pricePerPage: number;
   effectiveFrom: string;
 }
@@ -310,6 +314,13 @@ export interface PlatformShopOverview {
   scheduledPrices: PlatformShopPrice[];
 }
 
+/** Something still open when an erase runs. Listed for the operator; it does not stop the erase. */
+export interface PendingItem {
+  key: string;
+  label: string;
+  count: number;
+}
+
 /** What an erase of one shop would remove. Nothing is removed by asking. */
 export interface ShopErasePreview {
   organizationId: string;
@@ -317,6 +328,18 @@ export interface ShopErasePreview {
   rows: Record<string, number>;
   /** Stored files that would be deleted with the shop. */
   storageObjects: number;
+  /** Refunds, payments, queued prints and charges still open. Empty when nothing is. */
+  pending: PendingItem[];
+}
+
+/** What an erase of one printer would remove. Nothing is removed by asking. */
+export type PrinterErasePreview = Omit<ShopErasePreview, 'organizationId'> & { printerId: string };
+
+export interface PrinterEraseResult {
+  printerId: string;
+  rows: Record<string, number>;
+  storageObjectsRemoved: number;
+  storageObjectsFailed: number;
 }
 
 /** The outcome of an erase. The database part is complete when this is returned. */

@@ -25,6 +25,7 @@ const K2 = '22222222-2222-4222-8222-222222222222';
 
 const price = (over: Partial<PlatformShopPrice> & Pick<PlatformShopPrice, 'paperTypeCode' | 'colorMode' | 'pricePerPage'>): PlatformShopPrice => ({
   kioskId: null,
+  printSides: 'single',
   paperTypeLabel: over.paperTypeCode,
   effectiveFrom: '2026-01-01T00:00:00.000Z',
   ...over,
@@ -246,4 +247,21 @@ test('removal stays locked until the slug is typed exactly and a code is entered
   assert.equal(eraseReady({ slug, typed: slug, code: '12345' }), false);
   assert.equal(eraseReady({ slug, typed: ` ${slug} `, code: '123456' }), true);
   assert.equal(eraseReady({ slug, typed: slug, code: 'ABCDE-FGHIJ' }), true); // a recovery code
+});
+
+test('a two-sided price sits beside the one-sided one for the same paper and colour, one-sided first', () => {
+  const lines = priceLines(
+    [
+      price({ paperTypeCode: 'A4', colorMode: 'bw', printSides: 'double', pricePerPage: 8 }),
+      price({ paperTypeCode: 'A4', colorMode: 'bw', printSides: 'single', pricePerPage: 5 }),
+    ],
+    new Map()
+  );
+  assert.deepEqual(
+    lines.map((l) => [l.printSides, l.pricePerPage]),
+    [
+      ['single', 5],
+      ['double', 8],
+    ]
+  );
 });
