@@ -5,7 +5,7 @@
  *
  * Worked out from the data the console already holds, so every screen agrees on it.
  */
-import type { Kiosk, Organization, PriceList, Printer, StaffUser } from './types';
+import type { Kiosk, Organization, PlatformRate, Printer, StaffUser } from './types';
 
 export type CheckKey = 'contact' | 'bank' | 'upi' | 'rates' | 'qr' | 'printer' | 'online' | 'owner';
 
@@ -30,7 +30,7 @@ export interface ReadinessInput {
   kiosks: Kiosk[];
   printers: Printer[];
   users: StaffUser[];
-  priceLists: PriceList[];
+  rates: PlatformRate[];
 }
 
 const isLive = (p: Printer) => !p.enrollment.revokedAt && p.status !== 'revoked';
@@ -41,7 +41,7 @@ export function partnerReadiness(org: Organization, data: ReadinessInput): Readi
   const printers = data.printers.filter((p) => p.organization?.id === org.id && isLive(p));
   const online = printers.filter((p) => (p.status === 'online' || p.status === 'busy') && !p.silent);
   const owners = data.users.filter((u) => u.organizationId === org.id && u.role === 'owner' && u.isActive && !u.deletedAt);
-  const ownRate = data.priceLists.find((p) => p.organizationId === org.id && !p.kioskId) ?? null;
+  const shopWide = data.rates.filter((p) => p.organizationId === org.id && !p.kioskId);
   const payout = org.payout;
 
   const checks: ReadinessCheck[] = [
@@ -69,8 +69,8 @@ export function partnerReadiness(org: Organization, data: ReadinessInput): Readi
     {
       key: 'rates',
       label: 'Own rates',
-      done: ownRate !== null,
-      detail: ownRate ? `₹${ownRate.bwPerPage} B&W · ₹${ownRate.colorPerPage} colour` : 'On the MPRNT default',
+      done: shopWide.length > 0,
+      detail: shopWide.length > 0 ? `${shopWide.length} ${shopWide.length === 1 ? 'price' : 'prices'} set by the shop` : 'On the MPRNT default',
       path: '/pricing',
     },
     {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { partnerReadiness } from '../lib/readiness.ts';
-import type { Kiosk, Organization, PriceList, Printer, StaffUser } from '../lib/types.ts';
+import type { Kiosk, Organization, PlatformRate, Printer, StaffUser } from '../lib/types.ts';
 
 const ORG = 'org-1';
 
@@ -46,13 +46,13 @@ const owner = (extra: Partial<StaffUser> = {}): StaffUser => ({
   isActive: true, mustChangePassword: false, lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z', deletedAt: null, ...extra,
 });
 
-const rate = (organizationId: string | null): PriceList => ({
-  id: `pl-${organizationId}`, scope: organizationId ? 'organization' : 'platform', organizationId, organizationName: null, kioskId: null, kioskCode: null,
-  bwPerPage: 1.5, colorPerPage: 4, minCharge: 0, effectiveFrom: '2026-01-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z', createdBy: 'shop',
+const rate = (organizationId: string | null): PlatformRate => ({
+  organizationId, kioskId: null, paperTypeCode: 'A4_PLAIN', paperTypeLabel: 'A4 plain', colorMode: 'bw', printSides: 'single', minUnits: 1,
+  pricePerPage: 1.5, effectiveFrom: '2026-01-01T00:00:00Z',
 });
 
 test('a partner with everything in place is fully ready', () => {
-  const r = partnerReadiness(org(), { kiosks: [kiosk()], printers: [printer()], users: [owner()], priceLists: [rate(ORG)] });
+  const r = partnerReadiness(org(), { kiosks: [kiosk()], printers: [printer()], users: [owner()], rates: [rate(ORG)] });
   assert.equal(r.done, r.total);
   assert.deepEqual(r.missing, []);
 });
@@ -62,7 +62,7 @@ test('a new partner shows exactly what is missing', () => {
     contactPhone: null,
     payout: { bankAccountHolder: null, bankName: null, bankIfsc: null, bankAccountLast4: null, upiId: null, updatedBy: null, updatedAt: null },
   });
-  const r = partnerReadiness(bare, { kiosks: [], printers: [], users: [], priceLists: [rate(null)] });
+  const r = partnerReadiness(bare, { kiosks: [], printers: [], users: [], rates: [rate(null)] });
   assert.deepEqual(
     r.missing.map((c) => c.key),
     ['contact', 'bank', 'upi', 'rates', 'qr', 'printer', 'online', 'owner']
@@ -76,7 +76,7 @@ test('a revoked printer does not count, and a silent one is not online', () => {
     kiosks: [kiosk()],
     printers: [printer({ enrollment: { revokedAt: '2026-02-01T00:00:00Z' } } as Partial<Printer>), printer({ printerId: 'RPI_2', silent: true })],
     users: [owner()],
-    priceLists: [rate(ORG)],
+    rates: [rate(ORG)],
   });
   assert.equal(r.checks.find((c) => c.key === 'printer')?.detail, '1 enrolled');
   assert.equal(r.checks.find((c) => c.key === 'online')?.done, false);
@@ -87,7 +87,7 @@ test('another partner\'s rate, a removed owner and an inactive QR point do not c
     kiosks: [kiosk('inactive')],
     printers: [printer()],
     users: [owner({ deletedAt: '2026-02-01T00:00:00Z' })],
-    priceLists: [rate('someone-else')],
+    rates: [rate('someone-else')],
   });
   assert.deepEqual(r.missing.map((c) => c.key), ['rates', 'qr', 'owner']);
 });

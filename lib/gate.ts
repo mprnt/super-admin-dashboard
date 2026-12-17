@@ -121,6 +121,8 @@ export const PLATFORM_ROUTES: ReadonlyArray<readonly [Method, Template]> = [
   // Shops: every shop's printers, loadouts and prices (platform only, read-only)
   ['GET', 'platform/shops'],
   ['GET', 'platform/shops/:uuid/overview'],
+  // Every rate in force, for every partner. Read only.
+  ['GET', 'platform/prices'],
 
   // Removing a shop: a preview of what would go, then the erase itself. Both are
   // platform only; the erase also needs the operator's current authenticator code.

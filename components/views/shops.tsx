@@ -337,6 +337,11 @@ function PricesPanel({
                 <span className="tnum">
                   {money(l.pricePerPage)}
                   <span className="text-mute"> {l.printSides === 'double' ? 'per sheet' : 'per page'}</span>
+                  {l.minUnits > 1 && (
+                    <span className="block text-xs text-mute">
+                      from {l.minUnits} {l.printSides === 'double' ? 'sheets' : 'pages'}
+                    </span>
+                  )}
                 </span>
               ),
             },

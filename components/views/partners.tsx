@@ -37,9 +37,9 @@ export function PartnersView() {
   const drafts = useResource<{ count: number; drafts: DraftSummary[] }>('onboarding/drafts');
 
   const readiness = useMemo(() => {
-    const data = { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, priceLists: ctx.priceLists };
+    const data = { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, rates: ctx.rates };
     return new Map(ctx.organizations.map((o) => [o.id, partnerReadiness(o, data)]));
-  }, [ctx.organizations, ctx.kiosks, ctx.printers, ctx.users, ctx.priceLists]);
+  }, [ctx.organizations, ctx.kiosks, ctx.printers, ctx.users, ctx.rates]);
 
   const missing = (orgId: string, key: CheckKey) => readiness.get(orgId)?.missing.some((m) => m.key === key) ?? false;
 
@@ -67,7 +67,7 @@ export function PartnersView() {
     const on = live.filter((p) => (p.status === 'online' || p.status === 'busy') && !p.silent).length;
     return { live: live.length, on };
   };
-  const rateFor = (orgId: string) => ctx.priceLists.find((p) => p.organizationId === orgId && !p.kioskId) ?? null;
+  const shopWideCount = (orgId: string) => ctx.rates.filter((p) => p.organizationId === orgId && !p.kioskId).length;
 
   return (
     <>
@@ -142,13 +142,11 @@ export function PartnersView() {
                 key: 'rates',
                 header: 'B&W · colour',
                 cell: (o) => {
-                  const r = rateFor(o.id);
-                  return r ? (
-                    <span className="tnum">
-                      {money(r.bwPerPage)} · {money(r.colorPerPage)}
-                    </span>
+                  const n = shopWideCount(o.id);
+                  return n > 0 ? (
+                    <span className="tnum">{count(n)} {n === 1 ? 'price' : 'prices'} set</span>
                   ) : (
-                    <Pill tone="warn">Default</Pill>
+                    <Pill tone="warn">MPRNT default</Pill>
                   );
                 },
               },

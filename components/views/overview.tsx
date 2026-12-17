@@ -68,9 +68,9 @@ export function OverviewView() {
   const onlineNow = printers.filter((p) => (p.status === 'online' || p.status === 'busy') && !p.silent).length;
 
   const readiness = useMemo(() => {
-    const data = { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, priceLists: ctx.priceLists };
+    const data = { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, rates: ctx.rates };
     return orgs.map((org) => ({ org, r: partnerReadiness(org, data) }));
-  }, [orgs, ctx.kiosks, ctx.printers, ctx.users, ctx.priceLists]);
+  }, [orgs, ctx.kiosks, ctx.printers, ctx.users, ctx.rates]);
   const readinessById = useMemo(() => new Map(readiness.map(({ org, r }) => [org.id, r])), [readiness]);
   const fullyReady = readiness.filter(({ r }) => r.done === r.total).length;
   const notReady = readiness

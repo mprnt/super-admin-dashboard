@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { call, messageOf } from './api';
 import { isModelOne } from '../models';
-import type { Kiosk, Organization, PriceList, Printer, StaffUser } from '../types';
+import type { Kiosk, Organization, PlatformRate, Printer, StaffUser } from '../types';
 
 /**
  * The whole platform's shape, loaded once and refreshed after every change:
@@ -29,8 +29,8 @@ export interface ConsoleData {
   kiosks: Kiosk[];
   printers: Printer[];
   users: StaffUser[];
-  /** Every rate published, newest first: each partner's own and the MPRNT default. */
-  priceLists: PriceList[];
+  /** Every rate in force: each partner's own, per QR point and sides, and the MPRNT default. */
+  rates: PlatformRate[];
   ready: boolean;
   /** True once the first load has succeeded. Before it, an empty list means "not loaded", not "none". */
   loaded: boolean;
@@ -50,13 +50,13 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
     kiosks: Kiosk[];
     printers: Printer[];
     users: StaffUser[];
-    priceLists: PriceList[];
+    rates: PlatformRate[];
     ready: boolean;
     loaded: boolean;
     updatedAt: number | null;
     refreshing: boolean;
     error: string | null;
-  }>({ organizations: [], kiosks: [], printers: [], users: [], priceLists: [], ready: false, loaded: false, updatedAt: null, refreshing: true, error: null });
+  }>({ organizations: [], kiosks: [], printers: [], users: [], rates: [], ready: false, loaded: false, updatedAt: null, refreshing: true, error: null });
   const [tick, setTick] = useState(0);
   const failures = useRef(0);
 
@@ -70,7 +70,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
       call<{ kiosks: Kiosk[] }>('GET', 'kiosks'),
       call<{ printers: Printer[] }>('GET', 'printers'),
       call<{ users: StaffUser[] }>('GET', 'users'),
-      call<{ priceLists: PriceList[] }>('GET', 'pricing/lists'),
+      call<PlatformRate[]>('GET', 'platform/prices'),
     ])
       .then(([orgs, kiosks, printers, users, prices]) => {
         if (!live) return;
@@ -83,7 +83,7 @@ export function ConsoleProvider({ children }: { children: ReactNode }) {
           kiosks: kiosks.kiosks.filter((k) => k.organizationId !== null && partnerIds.has(k.organizationId)),
           printers: printers.printers.filter((p) => p.organization !== null && partnerIds.has(p.organization.id)),
           users: users.users.filter((u) => u.organizationId === null || partnerIds.has(u.organizationId)),
-          priceLists: prices.priceLists.filter((p) => p.organizationId === null || partnerIds.has(p.organizationId)),
+          rates: prices.filter((p) => p.organizationId === null || partnerIds.has(p.organizationId)),
           ready: true,
           loaded: true,
           updatedAt: Date.now(),

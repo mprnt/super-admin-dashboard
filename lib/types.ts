@@ -289,6 +289,8 @@ export interface PlatformShopPrice {
   colorMode: 'bw' | 'color';
   /** single: per page. double: per physical sheet, both sides. */
   printSides: 'single' | 'double';
+  /** The band this price starts at. 1 is the price from the first page or sheet. */
+  minUnits: number;
   pricePerPage: number;
   effectiveFrom: string;
 }
@@ -303,6 +305,11 @@ export interface PlatformShopSubscription {
   printerCount: number;
   amount: number;
   lastPaidBillDate: string | null;
+}
+
+/** A rate in force: for one partner (organizationId set) or the MPRNT default (null). */
+export interface PlatformRate extends PlatformShopPrice {
+  organizationId: string | null;
 }
 
 export interface PlatformShopOverview {

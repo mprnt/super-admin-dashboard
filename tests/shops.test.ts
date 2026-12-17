@@ -26,6 +26,7 @@ const K2 = '22222222-2222-4222-8222-222222222222';
 const price = (over: Partial<PlatformShopPrice> & Pick<PlatformShopPrice, 'paperTypeCode' | 'colorMode' | 'pricePerPage'>): PlatformShopPrice => ({
   kioskId: null,
   printSides: 'single',
+  minUnits: 1,
   paperTypeLabel: over.paperTypeCode,
   effectiveFrom: '2026-01-01T00:00:00.000Z',
   ...over,

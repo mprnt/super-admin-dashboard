@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { call, messageOf, qs } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
 import { actionLabel, count, dateTime } from '../../lib/format';
+import { priceChangeLines } from '../../lib/rates.ts';
 import type { AdminRole, AuditEntry, Lead, PermissionCatalogue, QueueStatus } from '../../lib/types';
 import { DataTable, PageHeader, Pagination, useToast } from '../ui/data';
 import { Button, Field, Input, KV, Notice, Panel, Pill, Select, Stat, cx } from '../ui/primitives';
@@ -180,13 +181,42 @@ export function AuditView({ orgId }: { orgId?: string }) {
                 { label: 'IP address', value: detail.ipAddress, mono: true },
               ]}
             />
-            <pre className="max-h-64 overflow-auto rounded-[6px] bg-raised p-4 font-mono text-[12px] leading-relaxed text-ink">
-              {JSON.stringify(detail.details ?? {}, null, 2)}
-            </pre>
+            {detail.action.startsWith('pricing.') && <PriceChangeBlock details={detail.details} />}
+            <details>
+              <summary className="cursor-pointer select-none text-[13px] text-mute">Raw record</summary>
+              <pre className="mt-2 max-h-64 overflow-auto rounded-[6px] bg-raised p-4 font-mono text-[12px] leading-relaxed text-ink">
+                {JSON.stringify(detail.details ?? {}, null, 2)}
+              </pre>
+            </details>
           </div>
         )}
       </Modal>
     </>
+  );
+}
+
+/** A pricing change read as prices: what it was, then what it is now. */
+function PriceChangeBlock({ details }: { details: unknown }) {
+  const { before, after } = priceChangeLines(details);
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div>
+        <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-mute">Before</p>
+        {before.length === 0 ? (
+          <p className="text-[13.5px] text-mute">No prices were set.</p>
+        ) : (
+          <ul className="space-y-1 text-[13.5px] text-ink">{before.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        )}
+      </div>
+      <div>
+        <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-mute">After</p>
+        {after.length === 0 ? (
+          <p className="text-[13.5px] text-mute">No prices.</p>
+        ) : (
+          <ul className="space-y-1 text-[13.5px] text-ink">{after.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        )}
+      </div>
+    </div>
   );
 }
 

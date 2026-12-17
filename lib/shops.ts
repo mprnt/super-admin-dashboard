@@ -78,6 +78,8 @@ export interface PriceLine {
   paperTypeLabel: string;
   colorMode: PlatformShopPrice['colorMode'];
   printSides: PlatformShopPrice['printSides'];
+  /** The band this line starts at. 1 is the price from the first page. */
+  minUnits: number;
   pricePerPage: number;
   effectiveFrom: string;
   /**
@@ -107,7 +109,8 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
   const bySort = (a: PlatformShopPrice, b: PlatformShopPrice) =>
     a.paperTypeCode.localeCompare(b.paperTypeCode) ||
     (a.colorMode === b.colorMode ? 0 : a.colorMode === 'bw' ? -1 : 1) ||
-    sidesRank(a) - sidesRank(b);
+    sidesRank(a) - sidesRank(b) ||
+    a.minUnits - b.minUnits;
 
   const kioskPrices = prices.filter((p) => p.kioskId);
   const shopPrices = prices.filter((p) => !p.kioskId).sort(bySort);
@@ -121,6 +124,8 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
     const overriddenBy = kioskPrices
       .filter((k) => priceKey(k) === priceKey(p))
       .map((k) => label(k.kioskId ?? ''));
+    // A set's note sits on its first band only, so a set of bands reads as one thing.
+    const first = p.minUnits === 1;
     return {
       kioskId: null,
       appliesTo: 'Every QR point',
@@ -128,10 +133,11 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
       paperTypeLabel: p.paperTypeLabel,
       colorMode: p.colorMode,
       printSides: p.printSides ?? 'single',
+      minUnits: p.minUnits,
       pricePerPage: p.pricePerPage,
       effectiveFrom: p.effectiveFrom,
-      note: overriddenBy.length > 0 ? 'overridden' : null,
-      overriddenBy,
+      note: first && overriddenBy.length > 0 ? 'overridden' : null,
+      overriddenBy: first ? overriddenBy : [],
     };
   });
 
@@ -142,9 +148,10 @@ export function priceLines(prices: PlatformShopPrice[], kioskLabels: Map<string,
     paperTypeLabel: p.paperTypeLabel,
     colorMode: p.colorMode,
     printSides: p.printSides ?? 'single',
+    minUnits: p.minUnits,
     pricePerPage: p.pricePerPage,
     effectiveFrom: p.effectiveFrom,
-    note: shopKeys.has(priceKey(p)) ? 'overrides' : null,
+    note: p.minUnits === 1 && shopKeys.has(priceKey(p)) ? 'overrides' : null,
     overriddenBy: [],
   }));
 

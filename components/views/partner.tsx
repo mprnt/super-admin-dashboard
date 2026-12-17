@@ -6,7 +6,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { call, messageOf, qs, seg } from '../../lib/client/api';
 import { useConsole, useResource } from '../../lib/client/console';
 import { actionLabel, count, dateTime, duration, money, percent, shortDate } from '../../lib/format';
-import type { AuditEntry, Comparison, Organization, PriceList, Range, Summary } from '../../lib/types';
+import type { AuditEntry, Comparison, Organization, Range, Summary } from '../../lib/types';
+import { priceLines } from '../../lib/shops.ts';
+import { shopWideCount } from '../../lib/rates.ts';
 import { partnerReadiness } from '../../lib/readiness.ts';
 import { DataTable, PageHeader, useToast } from '../ui/data';
 import { ConfirmDialog, Modal } from '../ui/dialogs';
@@ -58,8 +60,8 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
   const printers = ctx.printers.filter((p) => p.organization?.id === orgId && !p.enrollment.revokedAt && p.status !== 'revoked');
   const online = printers.filter((p) => (p.status === 'online' || p.status === 'busy') && !p.silent).length;
   const staff = ctx.users.filter((u) => u.organizationId === orgId && !u.deletedAt);
-  const ownRate = ctx.priceLists.find((p) => p.organizationId === orgId && !p.kioskId) ?? null;
-  const readiness = partnerReadiness(org, { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, priceLists: ctx.priceLists });
+  const shopPrices = shopWideCount(ctx.rates, orgId);
+  const readiness = partnerReadiness(org, { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, rates: ctx.rates });
   const payoutReady = Boolean(org.payout.upiId || org.payout.bankAccountLast4);
   const owner = staff
     .filter((u) => u.role === 'owner')
@@ -114,9 +116,9 @@ export function PartnerFrame({ orgId, children }: { orgId: string; children: Rea
           <Fact label="Staff" value={count(staff.length)} sub={`${staff.filter((u) => u.role === 'owner').length} owner`} />
           <Fact
             label="Rates"
-            value={ownRate ? `${money(ownRate.bwPerPage)} · ${money(ownRate.colorPerPage)}` : 'Default'}
-            sub={ownRate ? 'B&W · colour, set by the shop' : 'On the MPRNT default'}
-            tone={ownRate ? undefined : 'warn'}
+            value={shopPrices > 0 ? `${count(shopPrices)} ${shopPrices === 1 ? 'price' : 'prices'}` : 'MPRNT default'}
+            sub={shopPrices > 0 ? 'set by the shop, shop-wide' : 'the shop has set no prices of its own'}
+            tone={shopPrices > 0 ? undefined : 'warn'}
           />
           <Fact
             label="Payout"
@@ -188,7 +190,7 @@ export function PartnerOverviewView({ orgId }: { orgId: string }) {
   const online = printers.filter((p) => p.status === 'online' || p.status === 'busy').length;
   const revoked = printers.filter((p) => Boolean(p.enrollment.revokedAt) || p.status === 'revoked').length;
   const staff = ctx.users.filter((u) => u.organizationId === orgId && !u.deletedAt);
-  const readiness = partnerReadiness(record, { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, priceLists: ctx.priceLists });
+  const readiness = partnerReadiness(record, { kiosks: ctx.kiosks, printers: ctx.printers, users: ctx.users, rates: ctx.rates });
 
   const refresh = () => {
     org.reload();
@@ -767,37 +769,53 @@ function EditPaymentAccountDialog({ record, onClose, onSaved }: { record: Organi
 // ---------------------------------------------------------------------------
 
 function RatesPanel({ orgId, timezone }: { orgId: string; timezone: string }) {
-  const lists = useResource<{ priceLists: PriceList[] }>('pricing/lists');
-  const all = lists.data?.priceLists ?? [];
-  // The API lists the newest rate first, so the first match is the rate in force.
-  const shopRate = all.find((p) => p.organizationId === orgId && !p.kioskId) ?? null;
-  const platform = all.find((p) => p.scope === 'platform') ?? null;
+  const ctx = useConsole();
+  const kioskLabels = new Map(ctx.kiosks.map((k) => [k.id, k.name || k.id]));
+  const lines = priceLines(ctx.rates.filter((r) => r.organizationId === orgId), kioskLabels);
+  const platform = ctx.rates.filter((r) => r.organizationId === null && !r.kioskId);
+  const shopWide = lines.filter((l) => !l.kioskId).length;
 
   return (
-    <Panel title="Rates" hint="Black-and-white and colour per page, as the shop has set them. Read only here.">
-      {lists.error && <Notice tone="bad">{lists.error}</Notice>}
-      {shopRate ? (
-        <KV
-          columns={2}
-          items={[
-            { label: 'Black and white, per page', value: money(shopRate.bwPerPage), mono: true },
-            { label: 'Colour, per page', value: money(shopRate.colorPerPage), mono: true },
-            { label: 'Set by', value: shopRate.createdBy === 'platform' ? 'MPRNT' : 'The shop' },
-            { label: 'In force since', value: dateTime(shopRate.effectiveFrom, timezone) },
+    <Panel title="Rates" hint="Every price this shop charges: one side per page, two sides per sheet, shop-wide and per QR point. Read only here.">
+      {shopWide === 0 ? (
+        <Notice tone="warn">
+          The shop has not set its own prices. Its customers pay the MPRNT default until it does.
+        </Notice>
+      ) : null}
+      {lines.length > 0 && (
+        <DataTable
+          caption="Rates in force"
+          rows={lines}
+          rowKey={(l) => `${l.kioskId ?? 'shop'}|${l.paperTypeCode}|${l.colorMode}|${l.printSides}`}
+          empty="No prices in force."
+          columns={[
+            { key: 'applies', header: 'Applies to', cell: (l) => (l.kioskId ? l.appliesTo : 'Every QR point') },
+            { key: 'paper', header: 'Paper type', cell: (l) => l.paperTypeLabel },
+            { key: 'color', header: 'Colour', cell: (l) => (l.colorMode === 'color' ? 'Colour' : 'B&W') },
+            { key: 'sides', header: 'Sides', cell: (l) => (l.printSides === 'double' ? 'Two sides' : 'One side') },
             {
-              label: 'MPRNT default',
-              value: platform ? `${money(platform.bwPerPage)} B&W · ${money(platform.colorPerPage)} colour` : 'Not set',
-              wide: true,
+              key: 'price',
+              header: 'Price',
+              align: 'right',
+              cell: (l) => (
+                <span className="tnum">
+                  {money(l.pricePerPage)} <span className="text-mute">{l.printSides === 'double' ? 'per sheet' : 'per page'}</span>
+                  {l.minUnits > 1 && (
+                    <span className="block text-xs text-mute">
+                      from {l.minUnits} {l.printSides === 'double' ? 'sheets' : 'pages'}
+                    </span>
+                  )}
+                </span>
+              ),
             },
+            { key: 'since', header: 'In force since', cell: (l) => <span className="tnum">{dateTime(l.effectiveFrom, timezone)}</span> },
           ]}
         />
-      ) : (
-        <Notice tone="warn">
-          The shop has not set its own rates. Its customers pay the MPRNT default
-          {platform ? ` (${money(platform.bwPerPage)} black and white, ${money(platform.colorPerPage)} colour)` : ''} until it does.
-        </Notice>
       )}
-      <p className="mt-3 text-xs text-mute">Rates are changed from the shop&apos;s own dashboard. They are never edited here.</p>
+      {platform.length > 0 && (
+        <p className="mt-3 text-xs text-mute">MPRNT default: {count(platform.length)} prices, used where the shop has not set one.</p>
+      )}
+      <p className="mt-3 text-xs text-mute">Prices are changed from the shop&apos;s own dashboard. They are never edited here.</p>
     </Panel>
   );
 }
